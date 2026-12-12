@@ -13,3 +13,6 @@ Keep backend and frontend in this one repository; never split them into separate
 
 ## Write code the team can explain
 AI assistance is allowed, but the team must explain and defend any line of source code when judges ask during verification or the final. Prefer simple, readable code over clever abstractions, and add no dependency the team cannot justify.
+
+## Conventional commits without co-author trailers
+Write every commit message per Conventional Commits v1.0.0 using the `conventional-commits` skill. Never add `Co-Authored-By:` or any other attribution trailer (including AI tool attribution) to commits or PR descriptions, even when a tool suggests one.
