@@ -51,7 +51,7 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | S04 | Studio workspace and app shell | M1 | S01, S02, S03 | Done | 2026-12-13 | 2026-12-13 | Claude | cb8dee3; template hook moved to S06 |
 | S05 | Activity history core | M1 | S01 | Done | 2026-12-13 | 2026-12-13 | Claude | 5aa6440; timeline UI moved to S07 |
 | S06 | Stage templates | M1 | S04 | Done | 2026-12-13 | 2026-12-13 | Claude | 65a0b1a |
-| S07 | Clients and projects | M1 | S05, S06 | In progress | 2026-12-13 | | Claude | |
+| S07 | Clients and projects | M1 | S05, S06 | Done | 2026-12-13 | 2026-12-13 | Claude | 135f179 |
 | S08 | Project stages, gating and approvals | M1 | S07 | Todo | | | | |
 | S09 | Tracker access and client sessions | M2 | S08 | Todo | | | | |
 | S10 | Tracker home and client approvals | M2 | S09 | Todo | | | | |
@@ -288,28 +288,34 @@ Covers STG-001–003, WSP-010.
 ### S07 · Clients and projects
 
 Covers PRJ-001–016 (PRJ-015 Should), PRJ-017 layout skeleton, D-002, D-009,
-D-016, D-018, events `project.*`.
+D-016, D-018, D-026, events `project.*`.
 
-- [ ] `clients` table (unique per studio by WhatsApp number) and `projects`
-      table per 02 §2.
-- [ ] Project code generator `TRB-XXXX` from the D-002 alphabet, unique
-      across studios, retry on collision.
-- [ ] *Buat proyek* form: existing or new client (with consent tick
-      PRJ-006 and the known-number prompt), template choice, value and date
-      validation. Creating copies template stages as pending stages.
-- [ ] Project list (*Proyek*): project cards with small reef meter, filters
-      by status including late, search by title, client or code, pagination.
-- [ ] Project detail page skeleton in the PRJ-017 order; sections fill in
-      later steps.
-- [ ] History timeline component (DESIGN.md §8), grouped by day, newest
+- [x] `clients` and `projects` tables and the `TRB-XXXX` code generator
+      (built in S05), plus the `stages` table so a new project can copy its
+      template's stages. Stage behaviour stays in S08.
+- [x] *Buat proyek* form: new client (with the consent tick, PRJ-006) or a
+      returning one, a prompt when a typed number already belongs to a
+      client, template choice, value and date validation. Creating copies
+      the template's stages as pending stages.
+- [x] Project list (*Proyek*): project cards with small reef meter, filters
+      with counts (all, running, late, on hold, completed, cancelled),
+      search by title, client or code, 24 per page.
+- [x] Project page in the PRJ-017 order: status and progress, project
+      details, stages, history. Design, payments, costs and site updates
+      join in their steps.
+- [x] History timeline component (DESIGN.md §8), grouped by day, newest
       first, 25 per page, category filter (moved from S05).
-- [ ] Refuse to delete a studio that still has active projects (F01 §4).
-- [ ] Add *Proyek* to the studio navigation.
-- [ ] Late flag, put on hold and resume (reason), cancel (owner only,
-      reason, read-only after), target date and value changes with reason,
-      rotate code (Should).
-- [ ] Tests: AC-F02-01, AC-F02-02, AC-F02-04, PRJ-005 errors, code alphabet,
-      studio isolation.
+- [x] Refuse to delete a studio that still has active or on-hold projects
+      (F01 §4).
+- [x] Add *Proyek* to the studio navigation.
+- [x] Late flag (on hold included, D-026), put on hold and resume
+      (reason), cancel (owner only, reason, read-only after), target date
+      and value changes with reason, rotate code (Should). Ending client
+      sessions on rotation comes with sessions in S09.
+- [x] Tests: AC-F02-01, AC-F02-02 (list filter; the dashboard count is
+      S20), AC-F02-04, AC-F03-04, PRJ-005 and PRJ-006 errors, returning
+      clients, search, studio isolation, every `project.*` event except
+      `project.completed` (written when the last stage completes, S08).
 
 **Done when:** J2 step 1 works and every `project.*` event in F02 §7 is
 written.
@@ -318,8 +324,9 @@ written.
 
 Covers STG-004–017 (client routes arrive in S10), PRJ-011, D-004, D-006.
 
-- [ ] `stages` table with status enum and transitions per 02 §3.2; `approvals`
-      table (immutable) storing statement text, IP and user agent.
+- [ ] Stage transitions per 02 §3.2 on the `stages` table (created in
+      S07); `approvals` table (immutable) storing statement text, IP and
+      user agent.
 - [ ] Edit pending stages of a project (add, rename, reorder, remove).
 - [ ] Start, mark done (non-gated), submit for approval (gated), with the
       STG-006 gate message and on-hold blocking.
