@@ -129,13 +129,15 @@ trait HasTeams
     }
 
     /**
-     * Get the user's teams as a collection of UserTeam objects.
+     * Get the user's studios as a collection of UserTeam objects. The hidden
+     * personal team is never listed (D-020, WSP-011).
      *
      * @return Collection<int, UserTeam>
      */
     public function toUserTeams(bool $includeCurrent = false): Collection
     {
         return $this->teams()
+            ->where('teams.is_personal', false)
             ->get()
             ->map(fn (Team $team) => ! $includeCurrent && $this->isCurrentTeam($team) ? null : $this->toUserTeam($team))
             ->filter()

@@ -13,7 +13,11 @@ enum TeamRole: string
      */
     public function label(): string
     {
-        return ucfirst($this->value);
+        return match ($this) {
+            self::Owner => 'Pemilik',
+            self::Admin => 'Admin',
+            self::Member => 'Anggota',
+        };
     }
 
     /**
@@ -29,6 +33,13 @@ enum TeamRole: string
                 TeamPermission::UpdateTeam,
                 TeamPermission::CreateInvitation,
                 TeamPermission::CancelInvitation,
+                TeamPermission::ManageTemplates,
+                TeamPermission::CreateProject,
+                TeamPermission::UpdateProject,
+                TeamPermission::ManageRevisions,
+                TeamPermission::ManagePayments,
+                TeamPermission::ManageCosts,
+                TeamPermission::ModerateSiteUpdates,
             ],
             self::Member => [],
         };

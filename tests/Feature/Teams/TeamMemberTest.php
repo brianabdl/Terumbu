@@ -127,3 +127,37 @@ test('removed member current team is set to personal team', function () {
 
     expect($member->fresh()->current_team_id)->toEqual($personalTeam->id);
 });
+
+test('the last owner cannot demote themselves (WSP-007)', function () {
+    $owner = User::factory()->create();
+    $team = Team::factory()->create();
+
+    $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+
+    $response = $this
+        ->actingAs($owner)
+        ->patch(route('teams.members.update', [$team, $owner]), [
+            'role' => TeamRole::Admin->value,
+        ]);
+
+    $response->assertSessionHasErrors(['role' => 'Studio harus punya minimal satu pemilik.']);
+
+    expect($owner->teamRole($team))->toBe(TeamRole::Owner);
+});
+
+test('an owner can step down while another owner remains', function () {
+    $owner = User::factory()->create();
+    $coOwner = User::factory()->create();
+    $team = Team::factory()->create();
+
+    $team->members()->attach($owner, ['role' => TeamRole::Owner->value]);
+    $team->members()->attach($coOwner, ['role' => TeamRole::Owner->value]);
+
+    $this->actingAs($owner)
+        ->patch(route('teams.members.update', [$team, $owner]), [
+            'role' => TeamRole::Admin->value,
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($owner->teamRole($team))->toBe(TeamRole::Admin);
+});

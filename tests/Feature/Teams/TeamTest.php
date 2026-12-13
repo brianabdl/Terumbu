@@ -412,3 +412,19 @@ test('guests cannot access teams', function () {
 
     $response->assertRedirect(route('login'));
 });
+
+test('the personal team is hidden from the studio lists (D-020)', function () {
+    $user = User::factory()->create();
+    $studio = Team::factory()->create(['name' => 'Studio Ruang Lapang']);
+    $studio->members()->attach($user, ['role' => TeamRole::Owner->value]);
+
+    $this->actingAs($user)
+        ->get(route('teams.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('teams', 1)
+            ->where('teams.0.name', 'Studio Ruang Lapang')
+            ->has('teams', fn (Assert $teams) => $teams->each(
+                fn (Assert $team) => $team->where('isPersonal', false)->etc(),
+            )),
+        );
+});
