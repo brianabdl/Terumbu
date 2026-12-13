@@ -46,8 +46,8 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | Step | Title | Milestone | Depends on | Status | Started | Finished | By | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | S01 | Locale, formats and shared UI pieces | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | a1c84b1; D-025 proposed |
-| S02 | Private uploads and image handling | M1 | — | In progress | 2026-12-13 | | Claude | |
-| S03 | Studio permissions and hidden personal team | M1 | — | Todo | | | | |
+| S02 | Private uploads and image handling | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | c82b6e0 |
+| S03 | Studio permissions and hidden personal team | M1 | — | In progress | 2026-12-13 | | Claude | |
 | S04 | Studio workspace and app shell | M1 | S01, S02, S03 | Todo | | | | |
 | S05 | Activity history core | M1 | S01 | Todo | | | | |
 | S06 | Stage templates | M1 | S04 | Todo | | | | |
@@ -164,17 +164,23 @@ inconsistently (one helper per format on each side).
 Covers NFR-SEC-005, NFR-SEC-006, NFR-PERF-005, NFR-FILE-002, NFR-FILE-004,
 NFR-FILE-006, D-021.
 
-- [ ] A private disk outside the web root for all uploads.
-- [ ] A small browser helper that shrinks a photo to 2048 px with canvas
+- [x] A private disk outside the web root for all uploads (`local`, with
+      Laravel's own public file serving turned off).
+- [x] A small browser helper that shrinks a photo to 2048 px with canvas
       before upload and reads its capture date first, so phones on weak 4G
-      send far less.
-- [ ] An upload service that checks real content type and size (JPG, PNG,
+      send far less (`resources/js/lib/shrink-image.ts`).
+- [x] An upload service that checks real content type and size (JPG, PNG,
       WebP; GLB arrives in S12), still resizes anything over 2048 px and
-      writes a thumbnail with GD, and keeps the capture date.
-- [ ] A file-serving route that authorises the viewer (studio member or the
-      project's client session from S09) before streaming the file.
-- [ ] Feature tests: a renamed non-image is refused; the direct storage path
-      is not reachable; stored variants exist.
+      writes a thumbnail with GD, stored as WebP (`App\Support\PrivateFiles`).
+      The capture date comes from the browser helper and is saved by the
+      feature that owns the photo (S08, S18).
+- [x] Files are served only through signed links (`files.show`): the server
+      hands a link out only in responses for people allowed to see the file,
+      so each feature authorises its viewers when it builds its props. Links
+      stay stable within the hour so browsers can cache photos.
+- [x] Feature tests: a renamed non-image is refused; the direct storage path
+      is not reachable; unsigned, forged and expired links are refused;
+      stored variants exist.
 
 **Done when:** any later feature can store and serve a private image with one
 call, and the tests above pass.
