@@ -7,10 +7,23 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\StageController;
 use App\Http\Controllers\StageTemplateController;
 use App\Http\Controllers\Teams\TeamInvitationController;
+use App\Http\Controllers\TrackerController;
 use App\Http\Middleware\EnsureTeamMembership;
+use App\Http\Middleware\EnsureTrackerSession;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
+Route::inertia('privasi', 'privacy')->name('privacy');
+
+Route::controller(TrackerController::class)->group(function () {
+    Route::get('lacak', 'entry')->name('tracker.entry');
+    Route::post('lacak', 'open')->name('tracker.open');
+
+    Route::middleware(EnsureTrackerSession::class)->group(function () {
+        Route::get('lacak/{code}', 'show')->name('tracker.show');
+        Route::post('lacak/{code}/keluar', 'leave')->name('tracker.leave');
+    });
+});
 
 Route::get('files/{path}', PrivateFileController::class)
     ->where('path', '.*')

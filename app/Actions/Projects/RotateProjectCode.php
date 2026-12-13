@@ -9,8 +9,8 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Gives the project a new code so the old one stops working (PRJ-015).
- * Ending existing client sessions arrives with them in S09 (TRK-014).
+ * Gives the project a new code so the old one stops working, and signs the
+ * client out of every device (PRJ-015, TRK-014).
  */
 class RotateProjectCode
 {
@@ -23,6 +23,7 @@ class RotateProjectCode
     {
         DB::transaction(function () use ($project, $actor) {
             $project->update(['code' => Project::generateCode()]);
+            $project->trackerSessions()->delete();
 
             $this->recordActivity->handle($project, ActivityType::ProjectCodeRotated, [], $project, $actor);
         });

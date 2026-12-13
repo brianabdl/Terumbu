@@ -311,7 +311,7 @@ D-016, D-018, D-026, events `project.*`.
 - [x] Late flag (on hold included, D-026), put on hold and resume
       (reason), cancel (owner only, reason, read-only after), target date
       and value changes with reason, rotate code (Should). Ending client
-      sessions on rotation comes with sessions in S09.
+      sessions on rotation landed with sessions in S09.
 - [x] Tests: AC-F02-01, AC-F02-02 (list filter; the dashboard count is
       S20), AC-F02-04, AC-F03-04, PRJ-005 and PRJ-006 errors, returning
       clients, search, studio isolation, every `project.*` event except
@@ -369,21 +369,28 @@ app over the local network or a tunnel until the S24 deploy.
 Covers TRK-001–006, TRK-011, TRK-014, NFR-SEC-002–004, D-011, PUB-005 (first
 version), PUB-007.
 
-- [ ] `/lacak` and `/lacak/{code}` entry page (no app navigation), with
-      lenient code input and number normalising.
-- [ ] `tracker_sessions` table: hashed token, project, expires at (30 days),
-      last seen at. The HTTP-only, secure, same-site lax cookie holds the
-      device's tokens; code rotation and *Keluar dari perangkat ini* delete
-      rows. Switcher when the device holds several projects. Studio sessions
-      keep Laravel's default lifetime.
-- [ ] Middleware that resolves the client session for a project and
-      redirects to the entry page (code prefilled) otherwise.
-- [ ] Rate limit 5 failures per 10 minutes per IP and per code, one shared
-      error message.
-- [ ] A first `/privasi` page so every entry form can link it (completed in
+- [x] `/lacak` entry page (no app navigation), with lenient code input
+      and number normalising. `/lacak/{code}` is the tracker itself; without
+      a session for that code it sends the visitor to `/lacak?kode=…` with
+      the code filled in. A minimal tracker page (studio, title, code, reef
+      meter, status banner) stands until S10 fills it.
+- [x] `tracker_sessions` table: hashed token, project, client, expires at
+      (30 days), last seen at. The encrypted, HTTP-only, same-site lax
+      cookie (secure on HTTPS) holds the device's tokens, at most 10; code
+      rotation and *Keluar dari perangkat ini* delete rows, and a daily task
+      deletes expired ones. Switcher when the device holds several
+      projects. Studio sessions keep Laravel's default lifetime.
+- [x] Middleware (`EnsureTrackerSession`) that resolves the client session
+      for a project, puts it on the request for S10's actions, and redirects
+      to the entry page (code prefilled) otherwise.
+- [x] Rate limit 5 failures per 10 minutes per IP and per code, one shared
+      error message (`OpenTracker`).
+- [x] A first `/privasi` page so every entry form can link it (completed in
       S22), and link it from the *Buat studio* form.
-- [ ] Tests: AC-F09-01 to AC-F09-04, rotation ends sessions, expired session
-      message.
+- [x] Studio names whose slug matches an app path (`lacak`, `privasi`, …)
+      are refused, comparing slugs so `Lacak.` cannot take `/lacak` either.
+- [x] Tests: AC-F09-01 to AC-F09-04, rotation ends sessions, expired session
+      message, switcher and sign out.
 
 **Done when:** a client opens their project with code and number and cannot
 reach any other project.

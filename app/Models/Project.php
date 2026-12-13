@@ -84,6 +84,27 @@ class Project extends Model
     }
 
     /**
+     * Reads a code the way people type it: any case, with or without
+     * `TRB-`, spaces or dashes (TRK-002). Returns null for something that
+     * cannot be a code.
+     */
+    public static function normalizeCode(?string $input): ?string
+    {
+        $compact = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', (string) $input));
+        $prefix = rtrim(self::CODE_PREFIX, '-');
+
+        if (str_starts_with($compact, $prefix) && strlen($compact) > strlen($prefix) + 3) {
+            $compact = substr($compact, strlen($prefix));
+        }
+
+        if (preg_match('/^['.self::CODE_ALPHABET.']{4,5}$/', $compact) !== 1) {
+            return null;
+        }
+
+        return self::CODE_PREFIX.$compact;
+    }
+
+    /**
      * Active or on hold, and past its target date in WIB (PRJ-008, D-026).
      * Putting a project on hold does not hide that it is behind.
      */
@@ -189,6 +210,16 @@ class Project extends Model
     public function stages(): HasMany
     {
         return $this->hasMany(Stage::class)->orderBy('position');
+    }
+
+    /**
+     * The client's devices that may open this project (TRK-004).
+     *
+     * @return HasMany<TrackerSession, $this>
+     */
+    public function trackerSessions(): HasMany
+    {
+        return $this->hasMany(TrackerSession::class);
     }
 
     /**

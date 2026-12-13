@@ -1,9 +1,10 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import InvitationList from '@/components/invitation-list';
 import StudioFields from '@/components/studio-fields';
 import { Spinner } from '@/components/ui/spinner';
 import { reefButton } from '@/lib/reef-button';
 import { cn } from '@/lib/utils';
+import { privacy } from '@/routes';
 import { store } from '@/routes/teams';
 import type { CategoryOption, DashboardInvitation } from '@/types';
 
@@ -62,6 +63,17 @@ export default function TeamCreate({
                 {({ errors, processing }) => (
                     <>
                         <StudioFields errors={errors} categories={categories} />
+
+                        <p className="text-small text-ink-muted">
+                            Data studio dan klien disimpan sesuai{' '}
+                            <Link
+                                href={privacy()}
+                                className="font-semibold text-ink underline decoration-line-strong underline-offset-4"
+                            >
+                                Kebijakan privasi
+                            </Link>{' '}
+                            Terumbu.
+                        </p>
 
                         <button
                             type="submit"

@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import OnboardingLayout from '@/layouts/onboarding-layout';
+import PublicLayout from '@/layouts/public-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Terumbu';
@@ -14,6 +15,9 @@ void createInertiaApp({
         switch (true) {
             case name === 'welcome':
                 return null;
+            case name.startsWith('tracker/'):
+            case name === 'privacy':
+                return PublicLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
             case name === 'teams/create':
