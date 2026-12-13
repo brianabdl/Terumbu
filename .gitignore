@@ -41,3 +41,6 @@ yarn-error.log
 /.pi
 /opencode.json
 /opencode.jsonc
+
+# Blender auto-backups
+*.blend1
