@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Enums;
+
+use App\Support\Rupiah;
+use App\Support\Wib;
+use Carbon\CarbonImmutable;
+
+/**
+ * The catalogue of project events (F13), named `noun.verb_past`. Each type
+ * fixes its history category, whether the client sees it (ACT-005), and how
+ * it reads as an Indonesian sentence from its snapshot (ACT-004). Steps add
+ * their types as they introduce them.
+ */
+enum ActivityType: string
+{
+    case ProjectCreated = 'project.created';
+    case ProjectTargetDateChanged = 'project.target_date_changed';
+    case ProjectValueChanged = 'project.value_changed';
+    case ProjectPutOnHold = 'project.put_on_hold';
+    case ProjectResumed = 'project.resumed';
+    case ProjectCompleted = 'project.completed';
+    case ProjectCancelled = 'project.cancelled';
+    case ProjectCodeRotated = 'project.code_rotated';
+
+    public function category(): ActivityCategory
+    {
+        return match ($this) {
+            self::ProjectCreated,
+            self::ProjectTargetDateChanged,
+            self::ProjectValueChanged,
+            self::ProjectPutOnHold,
+            self::ProjectResumed,
+            self::ProjectCompleted,
+            self::ProjectCancelled,
+            self::ProjectCodeRotated => ActivityCategory::Project,
+        };
+    }
+
+    public function isClientVisible(): bool
+    {
+        return match ($this) {
+            self::ProjectCodeRotated => false,
+            default => true,
+        };
+    }
+
+    /**
+     * The event as a sentence, built only from what was stored with it.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function sentence(string $actorName, array $data): string
+    {
+        return match ($this) {
+            self::ProjectCreated => "{$actorName} membuat proyek {$data['title']}",
+            self::ProjectTargetDateChanged => "{$actorName} mengubah target selesai dari "
+                .self::date($data['old']).' ke '.self::date($data['new'])
+                .self::reason($data),
+            self::ProjectValueChanged => "{$actorName} mengubah nilai proyek dari "
+                .Rupiah::format((int) $data['old']).' ke '.Rupiah::format((int) $data['new'])
+                .self::reason($data),
+            self::ProjectPutOnHold => "{$actorName} menunda proyek".self::reason($data),
+            self::ProjectResumed => "{$actorName} melanjutkan proyek",
+            self::ProjectCompleted => 'Proyek selesai',
+            self::ProjectCancelled => "{$actorName} membatalkan proyek".self::reason($data),
+            self::ProjectCodeRotated => "{$actorName} mengganti kode proyek",
+        };
+    }
+
+    private static function date(mixed $value): string
+    {
+        return Wib::date(CarbonImmutable::parse((string) $value));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function reason(array $data): string
+    {
+        return isset($data['reason']) && $data['reason'] !== '' ? ": {$data['reason']}" : '';
+    }
+}
