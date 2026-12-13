@@ -47,8 +47,8 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | S01 | Locale, formats and shared UI pieces | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | a1c84b1; D-025 proposed |
 | S02 | Private uploads and image handling | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | c82b6e0 |
-| S03 | Studio permissions and hidden personal team | M1 | — | In progress | 2026-12-13 | | Claude | |
-| S04 | Studio workspace and app shell | M1 | S01, S02, S03 | Todo | | | | |
+| S03 | Studio permissions and hidden personal team | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | 7cc9e58; route blocking moved to S04 |
+| S04 | Studio workspace and app shell | M1 | S01, S02, S03 | In progress | 2026-12-13 | | Claude | |
 | S05 | Activity history core | M1 | S01 | Todo | | | | |
 | S06 | Stage templates | M1 | S04 | Todo | | | | |
 | S07 | Clients and projects | M1 | S05, S06 | Todo | | | | |
@@ -189,15 +189,18 @@ call, and the tests above pass.
 
 Covers 03 (permission matrix), D-001, D-020, WSP-007, WSP-011.
 
-- [ ] Add every permission from the 03 matrix to `TeamPermission` and map
+- [x] Add every permission from the 03 matrix to `TeamPermission` and map
       them in `TeamRole::permissions()` (owner all; admin projects and money;
       member day-to-day work).
-- [ ] Indonesian role labels (*Pemilik*, *Admin*, *Anggota*).
-- [ ] Hide the personal team from the switcher, studio lists and URLs; a
-      user whose only team is personal cannot reach studio routes.
-- [ ] Last owner cannot be removed or demoted:
+- [x] Indonesian role labels (*Pemilik*, *Admin*, *Anggota*).
+- [x] Hide the personal team from the switcher and studio lists. Blocking
+      studio routes for a user whose only team is personal moves to S04,
+      where the *Buat studio* onboarding gives them somewhere to go.
+      Actions open to every member need membership only; only restricted
+      actions have a permission.
+- [x] Last owner cannot be removed or demoted:
       `Studio harus punya minimal satu pemilik.`
-- [ ] Tests for each role against each permission, and for AC-F01-03.
+- [x] Tests for each role against each permission, and for AC-F01-03.
 
 **Done when:** the role matrix in 03 is expressed in code and tested.
 
@@ -208,6 +211,7 @@ Covers F01 (WSP-001–006, WSP-008, WSP-010 hook), DESIGN.md §7.
 - [ ] Migration: studio category, city, WhatsApp number and logo on `teams`.
 - [ ] *Buat studio* onboarding after registration for users with no studio
       (or waiting for an invitation), with privacy link (NFR-PRIV-002).
+      Studio routes for a personal team redirect there (moved from S03).
 - [ ] Studio settings page (*Studio*): edit details and logo (≤ 2 MB,
       initials fallback); owner and admin only.
 - [ ] App shell per DESIGN.md §7: sidebar on paper with *Beranda · Proyek ·
