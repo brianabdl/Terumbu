@@ -46,3 +46,17 @@ test('new users can register', function () {
     $user = User::where('email', 'test@example.com')->first();
     $response->assertRedirect(route('dashboard'));
 });
+
+test('registration shows validation errors in Indonesian', function () {
+    $response = $this->post(route('register.store'), [
+        'name' => '',
+        'email' => 'bukan-email',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ]);
+
+    $response->assertSessionHasErrors([
+        'name' => 'Nama wajib diisi.',
+        'email' => 'Email harus alamat email yang valid.',
+    ]);
+});

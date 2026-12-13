@@ -1,0 +1,76 @@
+/**
+ * Indonesian display formats, matching app/Support/Rupiah.php and
+ * app/Support/Wib.php so the server and the browser never disagree
+ * (NFR-L10N-002, NFR-L10N-003).
+ */
+
+const WIB = 'Asia/Jakarta';
+
+const MONTHS = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+] as const;
+
+const wibParts = new Intl.DateTimeFormat('en-US', {
+    timeZone: WIB,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+});
+
+const thousands = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+
+/** `Rp125.000.000`; negative amounts read `-Rp5.000.000`. */
+export function formatRupiah(amount: number): string {
+    const digits = thousands.format(Math.abs(amount));
+
+    return `${amount < 0 ? '-' : ''}Rp${digits}`;
+}
+
+function inWib(value: string | Date) {
+    const parts = Object.fromEntries(
+        wibParts
+            .formatToParts(typeof value === 'string' ? new Date(value) : value)
+            .map((part) => [part.type, part.value]),
+    );
+
+    return {
+        day: Number(parts.day),
+        month: Number(parts.month),
+        year: Number(parts.year),
+        hour: parts.hour,
+        minute: parts.minute,
+    };
+}
+
+/** `13 Des 2026`. Accepts an ISO timestamp, a `YYYY-MM-DD` date or a Date. */
+export function formatDate(value: string | Date): string {
+    const { day, month, year } = inWib(value);
+
+    return `${day} ${MONTHS[month - 1]} ${year}`;
+}
+
+/** `14.05 WIB`. */
+export function formatTime(value: string | Date): string {
+    const { hour, minute } = inWib(value);
+
+    return `${hour}.${minute} WIB`;
+}
+
+/** `12 Jan 2027, 14.05 WIB`. */
+export function formatDateTime(value: string | Date): string {
+    return `${formatDate(value)}, ${formatTime(value)}`;
+}
