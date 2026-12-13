@@ -51,7 +51,7 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | S04 | Studio workspace and app shell | M1 | S01, S02, S03 | Done | 2026-12-13 | 2026-12-13 | Claude | cb8dee3; template hook moved to S06 |
 | S05 | Activity history core | M1 | S01 | Done | 2026-12-13 | 2026-12-13 | Claude | 5aa6440; timeline UI moved to S07 |
 | S06 | Stage templates | M1 | S04 | Done | 2026-12-13 | 2026-12-13 | Claude | 65a0b1a |
-| S07 | Clients and projects | M1 | S05, S06 | Todo | | | | |
+| S07 | Clients and projects | M1 | S05, S06 | In progress | 2026-12-13 | | Claude | |
 | S08 | Project stages, gating and approvals | M1 | S07 | Todo | | | | |
 | S09 | Tracker access and client sessions | M2 | S08 | Todo | | | | |
 | S10 | Tracker home and client approvals | M2 | S09 | Todo | | | | |
