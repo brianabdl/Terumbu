@@ -53,7 +53,7 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | S06 | Stage templates | M1 | S04 | Done | 2026-12-13 | 2026-12-13 | Claude | 65a0b1a |
 | S07 | Clients and projects | M1 | S05, S06 | Done | 2026-12-13 | 2026-12-13 | Claude | 135f179 |
 | S08 | Project stages, gating and approvals | M1 | S07 | Done | 2026-12-14 | 2026-12-14 | Claude | da731ad; AC-F03-03 moved to S10 |
-| S09 | Tracker access and client sessions | M2 | S08 | In progress | 2026-12-14 | | Claude | |
+| S09 | Tracker access and client sessions | M2 | S08 | Done | 2026-12-14 | 2026-12-14 | Claude | 23043ea |
 | S10 | Tracker home and client approvals | M2 | S09 | Todo | | | | |
 | S11 | WhatsApp sharing | M2 | S10 | Todo | | | | |
 | S12 | Design versions | M3 | S08, S02 | Todo | | | | |
