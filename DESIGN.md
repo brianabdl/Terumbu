@@ -169,18 +169,18 @@ states, which are centered.
 ### Owner dashboard (desktop)
 
 ```
-┌────────┬───────────────────────────────────────────┐
-│ side   │ Halo, Bu Sri                [+ Pesanan baru]│
+┌────────┬────────────────────────────────────────────┐
+│ side   │ Halo, Bu Sri                [+ Proyek baru]│
 │ bar on │                                            │
 │ paper  │ Perlu tindakan (3)                         │
-│        │ ┌ Revisi: Kebaya wisuda ─ reef ─ [Buka] ┐ │
-│ Beranda│ ┌ Terlambat: Meja jati ── reef ─ [Buka] ┐ │
-│ Pesanan│                                            │
-│ Langkah│ Aktif 12 · Terlambat 2 · Belum lunas 5    │  plain counts in one row
+│        │ ┌ Revisi: Rumah Cempaka ─ reef ─ [Buka] ┐  │
+│ Beranda│ ┌ Terlambat: Renovasi dapur ─ reef [Buka] ┐│
+│ Proyek │                                            │
+│Template│ Aktif 12 · Terlambat 2 · Belum lunas 5     │  plain counts in one row
 │ Tim    │                                            │
-│ Usaha  │ Pesanan aktif           Aktivitas terbaru  │
+│ Studio │ Proyek aktif            Aktivitas terbaru  │
 │        │ list with reef meters   feed               │
-└────────┴───────────────────────────────────────────┘
+└────────┴────────────────────────────────────────────┘
 ```
 
 On phones the sidebar becomes a bottom tab bar (64px, icon plus label).
@@ -240,8 +240,8 @@ section 3 with its icon.
 name, date, note and a photo row (`rounded-control`, tap to enlarge).
 
 **Empty state:** centered, small team-made sea illustration, one sentence on
-what this area is for, and the action that fills it: `Belum ada pesanan.
-Buat pesanan pertama untuk mulai melacak.` `[Buat pesanan]`.
+what this area is for, and the action that fills it: `Belum ada proyek.
+Buat proyek pertama untuk mulai melacak.` `[Buat proyek]`.
 
 ## 9. Motion
 
@@ -279,13 +279,18 @@ Built with Motion (`motion/react`, formerly Framer Motion), loaded through
 
 ## 10. Writing
 
-- Indonesian, conversational, sentence case. "Kamu" for customers is too
-  casual for some UMKM; use neutral phrasing without pronouns where possible
-  (`Pesanan siap diambil`).
-- An action keeps its name: button `Setujui langkah`, toast `Langkah
+- Indonesian, conversational, sentence case. Never "kamu": it is too casual
+  for clients who may be older. Phrase without a pronoun where possible
+  (`Desain siap ditinjau`); when a sentence needs one, use "Anda"
+  (`Tahap ini menunggu persetujuan Anda`).
+- Use the product's terms, from docs/prd/02-domain-model.md §1: *studio*,
+  *klien*, *proyek*, *tahap*, *versi desain*, *pin revisi*, *jatah revisi*,
+  *termin*, *pembayaran*, *kabar lapangan*, *riwayat*. Never *pesanan*,
+  *langkah*, *penjual* or *pembeli*.
+- An action keeps its name: button `Setujui tahap`, toast `Tahap
   disetujui`; button `Catat pembayaran`, toast `Pembayaran dicatat`.
-- Errors say what happened and what to do, never apologize: `Kode pesanan
-  tidak ditemukan. Cek lagi kode dan nomor WhatsApp di pesan dari penjual.`
+- Errors say what happened and what to do, never apologize: `Kode proyek atau
+  nomor WhatsApp tidak cocok. Cek lagi pesan dari studio.`
 - No filler slogans, no "solusi terbaik", no exclamation marks in UI text.
 
 ## 11. Accessibility floor
@@ -295,7 +300,7 @@ Built with Motion (`motion/react`, formerly Framer Motion), loaded through
 - Status always pairs color with an icon and a text label.
 - Tracker body text at least 16px; works at 200% zoom without horizontal scroll.
 - Photos have alt text from the step note; decorative illustrations use `alt=""`.
-- Reef progress has a text equivalent (`aria-label="4 dari 6 langkah selesai"`).
+- Reef progress has a text equivalent (`aria-label="4 dari 7 tahap selesai"`).
 
 ## 12. Assets
 
