@@ -49,7 +49,7 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | S02 | Private uploads and image handling | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | c82b6e0 |
 | S03 | Studio permissions and hidden personal team | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | 7cc9e58; route blocking moved to S04 |
 | S04 | Studio workspace and app shell | M1 | S01, S02, S03 | Done | 2026-12-13 | 2026-12-13 | Claude | cb8dee3; template hook moved to S06 |
-| S05 | Activity history core | M1 | S01 | In progress | 2026-12-13 | | Claude | |
+| S05 | Activity history core | M1 | S01 | Done | 2026-12-13 | 2026-12-13 | Claude | 5aa6440; timeline UI moved to S07 |
 | S06 | Stage templates | M1 | S04 | Todo | | | | |
 | S07 | Clients and projects | M1 | S05, S06 | Todo | | | | |
 | S08 | Project stages, gating and approvals | M1 | S07 | Todo | | | | |
@@ -238,18 +238,30 @@ when projects exist.
 
 ### S05 · Activity history core
 
-Covers ACT-001–006, ACT-008, F13.
+Covers ACT-001–005, ACT-008, F13, plus the client and project records the
+history belongs to.
 
-- [ ] `activity_events` table and model with no update or delete path.
-- [ ] Event type enum carrying, per type: category (tahap, desain,
-      pembayaran, lapangan, proyek) and client visibility.
-- [ ] A recorder that stores actor type, actor ID, subject, a data snapshot
-      and time; system events name *Sistem*.
-- [ ] Sentence rendering from the snapshot in Indonesian
+- [x] `clients` and `projects` tables, models and factories per 02 §2,
+      with the `TRB-XXXX` code generator (D-002) and the late check in WIB.
+      Events need a project to belong to, so the schema lands here; S07
+      builds the project screens and rules on top.
+- [x] `activity_events` table and model with no update or delete path.
+- [x] Event type enum carrying, per type: category (tahap, desain,
+      pembayaran, lapangan, proyek) and client visibility. The `project.*`
+      types are in; each later step adds its own.
+- [x] A recorder (`App\Actions\Activity\RecordActivity`) that stores actor
+      type, actor ID, the actor's display name, subject, a data snapshot and
+      time; system events name *Sistem*.
+- [x] Sentence rendering from the snapshot in Indonesian
       (`Hendra menyetujui Desain 3D versi 3 · 12 Jan 2027, 14.05 WIB`).
 - [ ] History timeline component (DESIGN.md §8), grouped by day, newest
-      first, 25 per page, category filter.
-- [ ] Tests: AC-F13-01, AC-F13-02, append-only.
+      first, 25 per page, category filter: moved to S07, where the project
+      page first shows it.
+- [x] Tests: AC-F13-01, client visibility at the data level (AC-F13-02's
+      props check comes with the tracker in S10), append-only.
+
+Open question OQ-008 (is an on-hold project late?) is logged; the code
+follows 02 §4 until it is settled.
 
 **Done when:** later steps can record and show events with one call each.
 Event types are added by the step that introduces them.
@@ -284,6 +296,8 @@ D-016, D-018, events `project.*`.
       by status including late, search by title, client or code, pagination.
 - [ ] Project detail page skeleton in the PRJ-017 order; sections fill in
       later steps.
+- [ ] History timeline component (DESIGN.md §8), grouped by day, newest
+      first, 25 per page, category filter (moved from S05).
 - [ ] Refuse to delete a studio that still has active projects (F01 §4).
 - [ ] Add *Proyek* to the studio navigation.
 - [ ] Late flag, put on hold and resume (reason), cancel (owner only,
