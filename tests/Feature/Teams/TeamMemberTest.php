@@ -18,7 +18,7 @@ test('team member roles can be updated by owners', function () {
             'role' => TeamRole::Admin->value,
         ]);
 
-    $response->assertRedirect(route('teams.edit', $team));
+    $response->assertRedirect(route('teams.members.index', $team));
 
     expect($team->members()->where('user_id', $member->id)->first()->pivot->role->value)->toEqual(TeamRole::Admin->value);
 });
@@ -54,7 +54,7 @@ test('team members can be removed by owners', function () {
         ->actingAs($owner)
         ->delete(route('teams.members.destroy', [$team, $member]));
 
-    $response->assertRedirect(route('teams.edit', $team));
+    $response->assertRedirect(route('teams.members.index', $team));
 
     expect($member->fresh()->belongsToTeam($team))->toBeFalse();
 });

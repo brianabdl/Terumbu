@@ -27,9 +27,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:6,1')
         ->name('user-password.update');
 
-    Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
-
     Route::get('settings/teams', [TeamController::class, 'index'])->name('teams.index');
+    Route::get('settings/teams/create', [TeamController::class, 'create'])->name('teams.create');
     Route::post('settings/teams', [TeamController::class, 'store'])->name('teams.store');
 
     Route::middleware(EnsureTeamMembership::class)->group(function () {
@@ -39,6 +38,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('settings/teams/{team}/switch', [TeamController::class, 'switch'])->name('teams.switch');
         Route::delete('settings/teams/{team}/leave', [TeamController::class, 'leave'])->name('teams.leave');
 
+        Route::get('settings/teams/{team}/members', [TeamMemberController::class, 'index'])->name('teams.members.index');
         Route::patch('settings/teams/{team}/members/{user}', [TeamMemberController::class, 'update'])->name('teams.members.update');
         Route::delete('settings/teams/{team}/members/{user}', [TeamMemberController::class, 'destroy'])->name('teams.members.destroy');
 

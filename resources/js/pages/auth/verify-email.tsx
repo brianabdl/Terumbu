@@ -1,37 +1,51 @@
-// Components
-import { Form, Head } from '@inertiajs/react';
-import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
+import { Form, Head, Link, router } from '@inertiajs/react';
+import { CircleCheck } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
+import { reefButton } from '@/lib/reef-button';
 import { logout } from '@/routes';
 import { send } from '@/routes/verification';
 
 export default function VerifyEmail({ status }: { status?: string }) {
     return (
         <>
-            <Head title="Email verification" />
+            <Head title="Verifikasi email" />
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address
-                    you provided during registration.
-                </div>
+                <p
+                    role="status"
+                    className="mb-6 flex items-start gap-2 rounded-panel bg-success-soft px-4 py-3 text-small font-semibold text-success"
+                >
+                    <CircleCheck
+                        aria-hidden="true"
+                        className="mt-0.5 size-4 shrink-0"
+                    />
+                    Tautan verifikasi baru sudah dikirim ke email Anda.
+                </p>
             )}
 
-            <Form {...send.form()} className="space-y-6 text-center">
+            <Form {...send.form()} className="grid gap-4">
                 {({ processing }) => (
                     <>
-                        <Button disabled={processing} variant="secondary">
-                            {processing && <Spinner />}
-                            Resend verification email
-                        </Button>
-
-                        <TextLink
-                            href={logout()}
-                            className="mx-auto block text-sm"
+                        <button
+                            type="submit"
+                            className={reefButton({
+                                variant: 'outline',
+                                className: 'w-full',
+                            })}
+                            disabled={processing}
                         >
-                            Log out
-                        </TextLink>
+                            {processing && <Spinner />}
+                            Kirim ulang email verifikasi
+                        </button>
+
+                        <Link
+                            href={logout()}
+                            as="button"
+                            onClick={() => router.flushAll()}
+                            className="mx-auto min-h-11 font-semibold underline decoration-line-strong underline-offset-4"
+                        >
+                            Keluar
+                        </Link>
                     </>
                 )}
             </Form>
@@ -40,7 +54,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
 }
 
 VerifyEmail.layout = {
-    title: 'Email verification',
+    title: 'Cek email Anda',
     description:
-        'Please verify your email address by clicking on the link we just emailed to you.',
+        'Klik tautan verifikasi yang baru kami kirim ke email Anda untuk mulai memakai Terumbu.',
 };

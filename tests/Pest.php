@@ -44,7 +44,19 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Valid input for the studio form (teams.store and teams.update).
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function studioDetails(array $overrides = []): array
 {
-    // ..
+    return [
+        'name' => 'Studio Ruang Lapang',
+        'category' => 'architecture',
+        'city' => 'Malang',
+        'whatsapp_number' => '0812 0000 0001',
+        ...$overrides,
+    ];
 }

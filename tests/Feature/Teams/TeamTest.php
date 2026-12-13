@@ -21,9 +21,7 @@ test('teams can be created', function () {
 
     $response = $this
         ->actingAs($user)
-        ->post(route('teams.store'), [
-            'name' => 'Test Team',
-        ]);
+        ->post(route('teams.store'), studioDetails(['name' => 'Test Team']));
 
     $response->assertRedirect();
 
@@ -40,9 +38,7 @@ test('teams cannot be created when the policy denies it', function () {
 
     $response = $this
         ->actingAs($user)
-        ->post(route('teams.store'), [
-            'name' => 'Test Team',
-        ]);
+        ->post(route('teams.store'), studioDetails(['name' => 'Test Team']));
 
     $response->assertForbidden();
 
@@ -60,9 +56,7 @@ test('team slug uses next available suffix', function () {
 
     $this
         ->actingAs($user)
-        ->post(route('teams.store'), [
-            'name' => 'Acme',
-        ]);
+        ->post(route('teams.store'), studioDetails(['name' => 'Acme']));
 
     $this->assertDatabaseHas('teams', [
         'name' => 'Acme',
@@ -84,8 +78,25 @@ test('the team edit page can be rendered', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('teams/edit')
+            ->where('team.name', $team->name)
+            ->where('team.category', 'architecture')
+            ->has('categories', 4),
+        );
+});
+
+test('the team members page can be rendered', function () {
+    $user = User::factory()->create();
+    $team = Team::factory()->create();
+
+    $team->members()->attach($user, ['role' => TeamRole::Owner->value]);
+
+    $this->actingAs($user)
+        ->get(route('teams.members.index', $team))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('teams/members')
             ->where('members.0.role', TeamRole::Owner->value)
-            ->where('members.0.role_label', TeamRole::Owner->label()),
+            ->where('members.0.role_label', 'Pemilik'),
         );
 });
 
@@ -97,9 +108,7 @@ test('teams can be updated by owners', function () {
 
     $response = $this
         ->actingAs($user)
-        ->patch(route('teams.update', $team), [
-            'name' => 'Updated Name',
-        ]);
+        ->patch(route('teams.update', $team), studioDetails(['name' => 'Updated Name']));
 
     $response->assertRedirect(route('teams.edit', $team->fresh()));
 
@@ -119,9 +128,7 @@ test('teams cannot be updated by members', function () {
 
     $response = $this
         ->actingAs($member)
-        ->patch(route('teams.update', $team), [
-            'name' => 'Updated Name',
-        ]);
+        ->patch(route('teams.update', $team), studioDetails(['name' => 'Updated Name']));
 
     $response->assertForbidden();
 });
@@ -292,7 +299,7 @@ test('personal teams cannot be left', function () {
         ->actingAs($user)
         ->delete(route('teams.leave', $personalTeam));
 
-    $response->assertForbidden();
+    $response->assertNotFound();
 
     expect($user->fresh()->belongsToTeam($personalTeam))->toBeTrue();
 });
@@ -356,7 +363,7 @@ test('personal teams cannot be deleted', function () {
             'name' => $personalTeam->name,
         ]);
 
-    $response->assertForbidden();
+    $response->assertNotFound();
 
     $this->assertDatabaseHas('teams', [
         'id' => $personalTeam->id,

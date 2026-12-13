@@ -1,180 +1,113 @@
-import { Head, Link } from '@inertiajs/react';
-import { Eye, LogOut, Pencil, Plus } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import CreateTeamModal from '@/components/create-team-modal';
-import Heading from '@/components/heading';
-import LeaveTeamModal from '@/components/leave-team-modal';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
-import { edit, index } from '@/routes/teams';
+import ConfirmDialog from '@/components/confirm-dialog';
+import StudioMark from '@/components/studio-mark';
+import { reefButton } from '@/lib/reef-button';
+import { dashboard } from '@/routes';
+import { create, leave, switchMethod } from '@/routes/teams';
 import type { Team } from '@/types';
 
 type Props = {
     teams: Team[];
 };
 
+/** *Studio saya*: every studio the person belongs to, and their role. */
 export default function TeamsIndex({ teams }: Props) {
-    const [leaveTeamDialogOpen, setLeaveTeamDialogOpen] = useState(false);
-    const [teamLeaving, setTeamLeaving] = useState<Team | null>(null);
+    const [teamToLeave, setTeamToLeave] = useState<Team | null>(null);
 
-    const openLeaveTeamDialog = (team: Team) => {
-        setTeamLeaving(team);
-        setLeaveTeamDialogOpen(true);
+    const open = (team: Team) => {
+        router.visit(switchMethod(team.slug), {
+            onSuccess: () => router.visit(dashboard(team.slug)),
+        });
     };
 
     return (
         <>
-            <Head title="Teams" />
+            <Head title="Studio saya" />
 
-            <h1 className="sr-only">Teams</h1>
-
-            <div className="flex flex-col space-y-6">
-                <div className="flex items-center justify-between">
-                    <Heading
-                        variant="small"
-                        title="Teams"
-                        description="Manage your teams and team memberships"
-                    />
-
-                    <CreateTeamModal>
-                        <Button data-test="teams-new-team-button">
-                            <Plus /> New team
-                        </Button>
-                    </CreateTeamModal>
+            <section aria-labelledby="studios-heading" className="grid gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                    <h2
+                        id="studios-heading"
+                        className="text-subheading font-semibold"
+                    >
+                        Studio saya
+                    </h2>
+                    <Link
+                        href={create()}
+                        className={reefButton({
+                            variant: 'outline',
+                            size: 'sm',
+                        })}
+                    >
+                        <Plus aria-hidden="true" />
+                        Buat studio baru
+                    </Link>
                 </div>
 
-                <div className="space-y-3">
-                    {teams.map((team) => {
-                        const canLeaveTeam =
-                            !team.isPersonal && team.role !== 'owner';
-
-                        return (
-                            <div
+                {teams.length === 0 ? (
+                    <p className="rounded-panel border border-line bg-paper p-6 text-center text-ink-muted">
+                        Anda belum tergabung di studio mana pun.
+                    </p>
+                ) : (
+                    <ul className="divide-y divide-line border-y border-line">
+                        {teams.map((team) => (
+                            <li
                                 key={team.id}
+                                className="flex flex-wrap items-center gap-4 py-4"
                                 data-test="team-row"
-                                className="flex items-center justify-between gap-4 rounded-lg border p-4"
                             >
-                                <div className="flex items-center gap-4">
-                                    <div>
-                                        <div className="flex items-center gap-2">
-                                            <span className="font-medium">
-                                                {team.name}
-                                            </span>
-                                            {team.isPersonal ? (
-                                                <Badge variant="secondary">
-                                                    Personal
-                                                </Badge>
-                                            ) : null}
-                                        </div>
-                                        <span className="text-sm text-muted-foreground">
-                                            {team.roleLabel}
-                                        </span>
-                                    </div>
+                                <StudioMark
+                                    name={team.name}
+                                    logoUrl={team.logoUrl}
+                                />
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate font-semibold">
+                                        {team.name}
+                                    </p>
+                                    <p className="text-small text-ink-muted">
+                                        {team.roleLabel}
+                                        {team.isCurrent && ', sedang dibuka'}
+                                    </p>
                                 </div>
+                                <div className="flex gap-2">
+                                    {team.role !== 'owner' && (
+                                        <button
+                                            type="button"
+                                            className={reefButton({
+                                                variant: 'outline',
+                                                size: 'sm',
+                                            })}
+                                            onClick={() => setTeamToLeave(team)}
+                                            data-test="leave-team-button"
+                                        >
+                                            Keluar
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        className={reefButton({ size: 'sm' })}
+                                        onClick={() => open(team)}
+                                    >
+                                        Buka
+                                    </button>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </section>
 
-                                <TooltipProvider>
-                                    <div className="flex items-center gap-2">
-                                        {canLeaveTeam ? (
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        data-test="team-leave-button"
-                                                        onClick={() =>
-                                                            openLeaveTeamDialog(
-                                                                team,
-                                                            )
-                                                        }
-                                                    >
-                                                        <LogOut className="h-4 w-4" />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>Leave team</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        ) : null}
-
-                                        {team.role === 'member' ? (
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        data-test="team-view-button"
-                                                        asChild
-                                                    >
-                                                        <Link
-                                                            href={edit(
-                                                                team.slug,
-                                                            )}
-                                                        >
-                                                            <Eye className="h-4 w-4" />
-                                                        </Link>
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>View team</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        ) : (
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        data-test="team-edit-button"
-                                                        asChild
-                                                    >
-                                                        <Link
-                                                            href={edit(
-                                                                team.slug,
-                                                            )}
-                                                        >
-                                                            <Pencil className="h-4 w-4" />
-                                                        </Link>
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    <p>Edit team</p>
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        )}
-                                    </div>
-                                </TooltipProvider>
-                            </div>
-                        );
-                    })}
-
-                    {teams.length === 0 ? (
-                        <p className="py-8 text-center text-muted-foreground">
-                            You don't belong to any teams yet.
-                        </p>
-                    ) : null}
-                </div>
-            </div>
-
-            <LeaveTeamModal
-                team={teamLeaving}
-                open={leaveTeamDialogOpen}
-                onOpenChange={setLeaveTeamDialogOpen}
+            <ConfirmDialog
+                open={teamToLeave !== null}
+                onOpenChange={(isOpen) => !isOpen && setTeamToLeave(null)}
+                title={`Keluar dari ${teamToLeave?.name ?? ''}?`}
+                description="Anda tidak bisa lagi membuka proyek studio ini sampai diundang kembali."
+                confirmLabel="Keluar dari studio"
+                action={teamToLeave ? leave(teamToLeave.slug) : null}
+                danger
             />
         </>
     );
 }
-
-TeamsIndex.layout = {
-    breadcrumbs: [
-        {
-            title: 'Teams',
-            href: index(),
-        },
-    ],
-};

@@ -34,7 +34,7 @@ export default function Login({
                 <div className="mb-6">
                     <TeamInvitationAlert
                         invitation={teamInvitation}
-                        action="Log in"
+                        action="login"
                     />
                 </div>
             )}

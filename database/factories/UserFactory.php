@@ -57,6 +57,24 @@ class UserFactory extends Factory
     }
 
     /**
+     * Give the user a studio they own and make it their current team.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function withStudio(array $attributes = []): static
+    {
+        return $this->afterCreating(function (User $user) use ($attributes) {
+            $studio = Team::factory()->create($attributes);
+
+            $studio->members()->attach($user, [
+                'role' => TeamRole::Owner->value,
+            ]);
+
+            $user->switchTeam($studio);
+        });
+    }
+
+    /**
      * Indicate that the model's email address should be unverified.
      */
     public function unverified(): static

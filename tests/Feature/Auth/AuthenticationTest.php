@@ -38,7 +38,7 @@ test('login screen includes team invitation context', function () {
 });
 
 test('users can authenticate using the login screen', function () {
-    $user = User::factory()->create();
+    $user = User::factory()->withStudio()->create();
 
     $response = $this->post(route('login.store'), [
         'email' => $user->email,
@@ -49,8 +49,20 @@ test('users can authenticate using the login screen', function () {
     $response->assertRedirect(route('dashboard'));
 });
 
-test('passkey login response redirects to the current team dashboard', function () {
+test('users without a studio are sent to create one after logging in (WSP-001)', function () {
     $user = User::factory()->create();
+
+    $response = $this->post(route('login.store'), [
+        'email' => $user->email,
+        'password' => 'password',
+    ]);
+
+    $this->assertAuthenticated();
+    $response->assertRedirect(route('teams.create'));
+});
+
+test('passkey login response redirects to the current team dashboard', function () {
+    $user = User::factory()->withStudio()->create();
 
     $request = Request::create(route('login', absolute: false), 'GET', server: [
         'HTTP_ACCEPT' => 'application/json',
@@ -60,7 +72,7 @@ test('passkey login response redirects to the current team dashboard', function 
 
     $jsonResponse = app(PasskeyLoginResponse::class)->toResponse($request);
 
-    expect($jsonResponse->getData()->redirect)->toBe(route('dashboard', ['current_team' => $user->personalTeam()->slug]));
+    expect($jsonResponse->getData()->redirect)->toBe(route('dashboard', ['current_team' => $user->currentTeam->slug]));
 });
 
 test('users with two factor enabled are redirected to two factor challenge', function () {

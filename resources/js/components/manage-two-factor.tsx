@@ -45,18 +45,16 @@ export default function ManageTwoFactor(props: Props) {
     }
 
     return (
-        <div className="space-y-6">
+        <section className="grid gap-6 border-t border-line pt-8">
             <Heading
-                variant="small"
-                title="Two-factor authentication"
-                description="Manage your two-factor authentication settings"
+                title="Verifikasi dua langkah"
+                description="Selain kata sandi, masuk juga meminta kode dari aplikasi autentikator di ponsel Anda."
             />
             {twoFactorEnabled ? (
                 <div className="flex flex-col items-start justify-start space-y-4">
-                    <p className="text-sm text-muted-foreground">
-                        You will be prompted for a secure, random pin during
-                        login, which you can retrieve from the TOTP-supported
-                        application on your phone.
+                    <p className="text-ink-muted">
+                        Aktif. Saat masuk, Anda diminta kode dari aplikasi
+                        autentikator.
                     </p>
 
                     <div className="relative inline">
@@ -67,7 +65,7 @@ export default function ManageTwoFactor(props: Props) {
                                     type="submit"
                                     disabled={processing}
                                 >
-                                    Disable 2FA
+                                    Matikan verifikasi dua langkah
                                 </Button>
                             )}
                         </Form>
@@ -81,18 +79,17 @@ export default function ManageTwoFactor(props: Props) {
                 </div>
             ) : (
                 <div className="flex flex-col items-start justify-start space-y-4">
-                    <p className="text-sm text-muted-foreground">
-                        When you enable two-factor authentication, you will be
-                        prompted for a secure pin during login. This pin can be
-                        retrieved from a TOTP-supported application on your
-                        phone.
+                    <p className="text-ink-muted">
+                        Belum aktif. Setelah diaktifkan, Anda memindai kode QR
+                        dengan aplikasi autentikator seperti Google
+                        Authenticator.
                     </p>
 
                     <div>
                         {hasSetupData ? (
                             <Button onClick={() => setShowSetupModal(true)}>
                                 <ShieldCheck />
-                                Continue setup
+                                Lanjutkan pengaturan
                             </Button>
                         ) : (
                             <Form
@@ -101,7 +98,7 @@ export default function ManageTwoFactor(props: Props) {
                             >
                                 {({ processing }) => (
                                     <Button type="submit" disabled={processing}>
-                                        Enable 2FA
+                                        Aktifkan verifikasi dua langkah
                                     </Button>
                                 )}
                             </Form>
@@ -121,6 +118,6 @@ export default function ManageTwoFactor(props: Props) {
                 fetchSetupData={fetchSetupData}
                 errors={errors}
             />
-        </div>
+        </section>
     );
 }

@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Casts\WhatsAppNumber;
 use App\Concerns\GeneratesUniqueTeamSlugs;
+use App\Enums\StudioCategory;
 use App\Enums\TeamRole;
+use App\Support\PrivateFiles;
 use Database\Factories\TeamFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Collection;
@@ -19,6 +22,10 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $slug
  * @property bool $is_personal
+ * @property StudioCategory|null $category
+ * @property string|null $city
+ * @property string|null $whatsapp_number
+ * @property string|null $logo_path
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -26,7 +33,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, Membership> $memberships
  * @property-read Collection<int, User> $members
  */
-#[Fillable(['name', 'slug', 'is_personal'])]
+#[Fillable(['name', 'slug', 'is_personal', 'category', 'city', 'whatsapp_number', 'logo_path'])]
 class Team extends Model
 {
     /** @use HasFactory<TeamFactory> */
@@ -96,6 +103,14 @@ class Team extends Model
     }
 
     /**
+     * A signed link to the studio's logo, or null when it has none.
+     */
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path === null ? null : PrivateFiles::url($this->logo_path);
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -104,6 +119,8 @@ class Team extends Model
     {
         return [
             'is_personal' => 'boolean',
+            'category' => StudioCategory::class,
+            'whatsapp_number' => WhatsAppNumber::class,
         ];
     }
 

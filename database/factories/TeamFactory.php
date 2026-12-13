@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\StudioCategory;
 use App\Models\Team;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
@@ -24,6 +25,9 @@ class TeamFactory extends Factory
             'name' => $name,
             'slug' => Str::slug($name),
             'is_personal' => false,
+            'category' => StudioCategory::Architecture,
+            'city' => fake()->city(),
+            'whatsapp_number' => fake()->unique()->numerify('+62812########'),
         ];
     }
 
@@ -34,6 +38,9 @@ class TeamFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'is_personal' => true,
+            'category' => null,
+            'city' => null,
+            'whatsapp_number' => null,
         ]);
     }
 

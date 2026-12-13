@@ -26,7 +26,7 @@ export default function Register({ passwordRules, teamInvitation }: Props) {
                 <div className="mb-6">
                     <TeamInvitationAlert
                         invitation={teamInvitation}
-                        action="Register"
+                        action="register"
                     />
                 </div>
             )}

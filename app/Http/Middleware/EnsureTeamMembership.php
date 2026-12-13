@@ -22,6 +22,14 @@ class EnsureTeamMembership
 
         abort_if(! $user || ! $team || ! $user->belongsToTeam($team), 403);
 
+        if ($team->is_personal) {
+            // The personal team is hidden (D-020): studio pages send the user
+            // to create a studio, and its settings pages do not exist.
+            abort_unless($request->route('current_team') !== null, 404);
+
+            return redirect()->route('teams.create');
+        }
+
         $this->ensureTeamMemberHasRequiredRole($user, $team, $minimumRole);
 
         if ($request->route('current_team') && ! $user->isCurrentTeam($team)) {

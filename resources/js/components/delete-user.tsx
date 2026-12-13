@@ -4,117 +4,109 @@ import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileCo
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
-import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
+    DialogHeader,
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
+import { reefButton } from '@/lib/reef-button';
+import { reefInput } from '@/lib/reef-input';
 
 export default function DeleteUser() {
     const passwordInput = useRef<HTMLInputElement>(null);
 
     return (
-        <div className="space-y-6">
+        <section className="grid gap-4 border-t border-line pt-8">
             <Heading
-                variant="small"
-                title="Delete account"
-                description="Delete your account and all of its resources"
+                title="Hapus akun"
+                description="Akun dan data masuk Anda dihapus. Langkah ini tidak bisa dibatalkan."
             />
-            <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
-                <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
-                    <p className="font-medium">Warning</p>
-                    <p className="text-sm">
-                        Please proceed with caution, this cannot be undone.
-                    </p>
-                </div>
 
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button
-                            variant="destructive"
-                            data-test="delete-user-button"
-                        >
-                            Delete account
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>
-                            Are you sure you want to delete your account?
+            <Dialog>
+                <DialogTrigger asChild>
+                    <button
+                        type="button"
+                        className={reefButton({
+                            variant: 'danger',
+                            className: 'w-fit',
+                        })}
+                        data-test="delete-user-button"
+                    >
+                        Hapus akun
+                    </button>
+                </DialogTrigger>
+                <DialogContent className="rounded-sheet border-line">
+                    <DialogHeader>
+                        <DialogTitle className="text-heading font-bold">
+                            Hapus akun Anda?
                         </DialogTitle>
-                        <DialogDescription>
-                            Once your account is deleted, all of its resources
-                            and data will also be permanently deleted. Please
-                            enter your password to confirm you would like to
-                            permanently delete your account.
+                        <DialogDescription className="text-body text-ink-muted">
+                            Masukkan kata sandi untuk memastikan. Setelah
+                            dihapus, akun tidak bisa dipulihkan.
                         </DialogDescription>
+                    </DialogHeader>
 
-                        <Form
-                            {...ProfileController.destroy.form()}
-                            options={{
-                                preserveScroll: true,
-                            }}
-                            onError={() => passwordInput.current?.focus()}
-                            resetOnSuccess
-                            className="space-y-6"
-                        >
-                            {({ resetAndClearErrors, processing, errors }) => (
-                                <>
-                                    <div className="grid gap-2">
-                                        <Label
-                                            htmlFor="password"
-                                            className="sr-only"
+                    <Form
+                        {...ProfileController.destroy.form()}
+                        options={{ preserveScroll: true }}
+                        onError={() => passwordInput.current?.focus()}
+                        resetOnSuccess
+                        className="grid gap-6"
+                    >
+                        {({ resetAndClearErrors, processing, errors }) => (
+                            <>
+                                <div className="grid gap-2">
+                                    <label
+                                        htmlFor="delete-password"
+                                        className="text-small font-semibold"
+                                    >
+                                        Kata sandi
+                                    </label>
+                                    <PasswordInput
+                                        id="delete-password"
+                                        name="password"
+                                        ref={passwordInput}
+                                        autoComplete="current-password"
+                                        className={reefInput}
+                                    />
+                                    <InputError message={errors.password} />
+                                </div>
+
+                                <DialogFooter className="gap-2">
+                                    <DialogClose asChild>
+                                        <button
+                                            type="button"
+                                            className={reefButton({
+                                                variant: 'outline',
+                                            })}
+                                            onClick={() =>
+                                                resetAndClearErrors()
+                                            }
                                         >
-                                            Password
-                                        </Label>
-
-                                        <PasswordInput
-                                            id="password"
-                                            name="password"
-                                            ref={passwordInput}
-                                            placeholder="Password"
-                                            autoComplete="current-password"
-                                        />
-
-                                        <InputError message={errors.password} />
-                                    </div>
-
-                                    <DialogFooter className="gap-2">
-                                        <DialogClose asChild>
-                                            <Button
-                                                variant="secondary"
-                                                onClick={() =>
-                                                    resetAndClearErrors()
-                                                }
-                                            >
-                                                Cancel
-                                            </Button>
-                                        </DialogClose>
-
-                                        <Button
-                                            variant="destructive"
-                                            disabled={processing}
-                                            asChild
-                                        >
-                                            <button
-                                                type="submit"
-                                                data-test="confirm-delete-user-button"
-                                            >
-                                                Delete account
-                                            </button>
-                                        </Button>
-                                    </DialogFooter>
-                                </>
-                            )}
-                        </Form>
-                    </DialogContent>
-                </Dialog>
-            </div>
-        </div>
+                                            Batal
+                                        </button>
+                                    </DialogClose>
+                                    <button
+                                        type="submit"
+                                        className={reefButton({
+                                            variant: 'danger',
+                                        })}
+                                        disabled={processing}
+                                        data-test="confirm-delete-user-button"
+                                    >
+                                        Hapus akun
+                                    </button>
+                                </DialogFooter>
+                            </>
+                        )}
+                    </Form>
+                </DialogContent>
+            </Dialog>
+        </section>
     );
 }

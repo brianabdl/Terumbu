@@ -8,6 +8,7 @@ use App\Enums\TeamPermission;
 use App\Enums\TeamRole;
 use App\Models\Membership;
 use App\Models\Team;
+use App\Models\TeamInvitation;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -159,6 +160,7 @@ trait HasTeams
             role: $role?->value,
             roleLabel: $role?->label(),
             isCurrent: $this->isCurrentTeam($team),
+            logoUrl: $team->logoUrl(),
         );
     }
 
@@ -180,12 +182,77 @@ trait HasTeams
         );
     }
 
+    /**
+     * The studio to land on when the current one goes away: the first other
+     * studio by name, or the hidden personal team when none is left.
+     */
     public function fallbackTeam(?Team $excluding = null): ?Team
     {
         return $this->teams()
             ->when($excluding, fn ($query) => $query->where('teams.id', '!=', $excluding->id))
+            ->orderBy('teams.is_personal')
             ->orderByRaw('LOWER(teams.name)')
             ->first();
+    }
+
+    /**
+     * Determine if the user belongs to at least one studio (D-020).
+     */
+    public function hasStudio(): bool
+    {
+        return $this->teams()->where('teams.is_personal', false)->exists();
+    }
+
+    /**
+     * The studio the user is working in: the current team when it is a
+     * studio, otherwise their first studio, switching to it. Null when the
+     * user has no studio yet.
+     */
+    public function currentStudio(): ?Team
+    {
+        $current = $this->currentTeam;
+
+        if ($current !== null && ! $current->is_personal) {
+            return $current;
+        }
+
+        $studio = $this->teams()
+            ->where('teams.is_personal', false)
+            ->orderByRaw('LOWER(teams.name)')
+            ->first();
+
+        if ($studio !== null) {
+            $this->switchTeam($studio);
+        }
+
+        return $studio;
+    }
+
+    /**
+     * Invitations to join a studio that wait for this user's answer.
+     *
+     * @return Collection<int, array{code: string, inviterName: string, team: array{name: string, slug: string}}>
+     */
+    public function pendingInvitations(): Collection
+    {
+        return TeamInvitation::query()
+            ->with(['inviter', 'team'])
+            ->whereRaw('LOWER(email) = ?', [strtolower($this->email)])
+            ->whereNull('accepted_at')
+            ->where(fn ($query) => $query
+                ->whereNull('expires_at')
+                ->orWhere('expires_at', '>=', now()))
+            ->latest()
+            ->get()
+            ->map(fn (TeamInvitation $invitation) => [
+                'code' => $invitation->code,
+                'inviterName' => $invitation->inviter->name,
+                'team' => [
+                    'name' => $invitation->team->name,
+                    'slug' => $invitation->team->slug,
+                ],
+            ])
+            ->toBase();
     }
 
     /**

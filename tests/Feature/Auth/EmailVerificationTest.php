@@ -16,14 +16,14 @@ test('email verification screen can be rendered', function () {
 test('unverified users are redirected to the email verification prompt', function () {
     $user = User::factory()->unverified()->create();
 
-    $response = $this->actingAs($user)->get(route('appearance.edit'));
+    $response = $this->actingAs($user)->get(route('teams.index'));
 
     $response->assertRedirect(route('verification.notice'));
 });
 
 test('email can be verified', function () {
-    $user = User::factory()->unverified()->create();
-    $team = $user->personalTeam();
+    $user = User::factory()->unverified()->withStudio()->create();
+    $team = $user->currentTeam;
 
     Event::fake();
 
@@ -86,8 +86,8 @@ test('verified user is redirected to dashboard from verification prompt', functi
 });
 
 test('already verified user visiting verification link is redirected without firing event again', function () {
-    $user = User::factory()->create();
-    $team = $user->personalTeam();
+    $user = User::factory()->withStudio()->create();
+    $team = $user->currentTeam;
 
     Event::fake();
 

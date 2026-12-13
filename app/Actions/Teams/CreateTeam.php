@@ -10,17 +10,21 @@ use Illuminate\Support\Facades\DB;
 class CreateTeam
 {
     /**
-     * Create a new team and add the user as owner.
+     * Create a new team and add the user as owner. A studio passes its
+     * details (category, city, WhatsApp number, logo); the hidden personal
+     * team passes only a name.
+     *
+     * @param  array{name: string, category?: string, city?: string, whatsapp_number?: string, logo_path?: string|null}  $attributes
      */
-    public function handle(User $user, string $name, bool $isPersonal = false): Team
+    public function handle(User $user, array $attributes, bool $isPersonal = false): Team
     {
-        return DB::transaction(function () use ($user, $name, $isPersonal) {
+        return DB::transaction(function () use ($user, $attributes, $isPersonal) {
             $team = Team::create([
-                'name' => $name,
+                ...$attributes,
                 'is_personal' => $isPersonal,
             ]);
 
-            $membership = $team->memberships()->create([
+            $team->memberships()->create([
                 'user_id' => $user->id,
                 'role' => TeamRole::Owner,
             ]);

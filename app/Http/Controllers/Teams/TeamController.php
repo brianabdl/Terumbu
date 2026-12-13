@@ -3,15 +3,17 @@
 namespace App\Http\Controllers\Teams;
 
 use App\Actions\Teams\CreateTeam;
-use App\Enums\TeamRole;
+use App\Enums\StudioCategory;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Teams\DeleteTeamRequest;
 use App\Http\Requests\Teams\SaveTeamRequest;
-use App\Models\Membership;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\PrivateFiles;
+use App\Support\WhatsApp;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -32,60 +34,54 @@ class TeamController extends Controller
     }
 
     /**
-     * Store a newly created team.
+     * Show the *Buat studio* page: the first step for a new user, and the
+     * way to add another studio (WSP-001).
+     */
+    public function create(Request $request): Response
+    {
+        return Inertia::render('teams/create', [
+            'categories' => StudioCategory::options(),
+            'pendingInvitations' => $request->user()->pendingInvitations(),
+            'isFirstStudio' => ! $request->user()->hasStudio(),
+        ]);
+    }
+
+    /**
+     * Store a newly created studio and open its dashboard.
      */
     public function store(SaveTeamRequest $request, CreateTeam $createTeam): RedirectResponse
     {
         Gate::authorize('create', Team::class);
 
-        $team = $createTeam->handle($request->user(), $request->validated('name'));
+        $team = $createTeam->handle($request->user(), [
+            ...$request->studioDetails(),
+            'logo_path' => $this->storeLogo($request->file('logo')),
+        ]);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Team created.')]);
 
-        return to_route('teams.edit', ['team' => $team->slug]);
+        return to_route('dashboard', ['current_team' => $team->slug]);
     }
 
     /**
-     * Show the team edit page.
+     * Show the studio details page (*Studio*).
      */
     public function edit(Request $request, Team $team): Response
     {
         Gate::authorize('view', $team);
-
-        $user = $request->user();
 
         return Inertia::render('teams/edit', [
             'team' => [
                 'id' => $team->id,
                 'name' => $team->name,
                 'slug' => $team->slug,
-                'isPersonal' => $team->is_personal,
+                'category' => $team->category?->value,
+                'city' => $team->city,
+                'whatsappNumber' => $team->whatsapp_number === null ? null : WhatsApp::display($team->whatsapp_number),
+                'logoUrl' => $team->logoUrl(),
             ],
-            'members' => $team->members()->get()->map(function (User $member) {
-                /** @var Membership $membership */
-                $membership = $member->getRelation('pivot');
-
-                return [
-                    'id' => $member->id,
-                    'name' => $member->name,
-                    'email' => $member->email,
-                    'avatar' => $member->avatar ?? null,
-                    'role' => $membership->role->value,
-                    'role_label' => $membership->role->label(),
-                ];
-            }),
-            'invitations' => $team->invitations()
-                ->whereNull('accepted_at')
-                ->get()
-                ->map(fn ($invitation) => [
-                    'code' => $invitation->code,
-                    'email' => $invitation->email,
-                    'role' => $invitation->role->value,
-                    'role_label' => $invitation->role->label(),
-                    'created_at' => $invitation->created_at->toISOString(),
-                ]),
-            'permissions' => $user->toTeamPermissions($team),
-            'availableRoles' => TeamRole::assignable(),
+            'categories' => StudioCategory::options(),
+            'permissions' => $request->user()->toTeamPermissions($team),
         ]);
     }
 
@@ -96,10 +92,20 @@ class TeamController extends Controller
     {
         Gate::authorize('update', $team);
 
-        $team = DB::transaction(function () use ($request, $team) {
+        $newLogoPath = $this->storeLogo($request->file('logo'));
+
+        $team = DB::transaction(function () use ($request, $team, $newLogoPath) {
             $team = Team::whereKey($team->id)->lockForUpdate()->firstOrFail();
 
-            $team->update(['name' => $request->validated('name')]);
+            $team->fill($request->studioDetails());
+
+            if ($newLogoPath !== null) {
+                $team->logo_path = $newLogoPath;
+            } elseif ($request->boolean('remove_logo')) {
+                $team->logo_path = null;
+            }
+
+            $team->save();
 
             return $team;
         });
@@ -174,5 +180,14 @@ class TeamController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Team deleted.')]);
 
         return to_route('teams.index');
+    }
+
+    /**
+     * Save an uploaded logo and return its path. Logos show at 40 px, so the
+     * thumbnail is the version kept (WSP-004).
+     */
+    private function storeLogo(?UploadedFile $logo): ?string
+    {
+        return $logo === null ? null : PrivateFiles::storeImage($logo, 'studios/logos')->thumbnailPath;
     }
 }

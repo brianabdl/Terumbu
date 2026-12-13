@@ -8,6 +8,7 @@ export type Team = {
     role?: TeamRole;
     roleLabel?: string;
     isCurrent?: boolean;
+    logoUrl?: string | null;
 };
 
 export type TeamMember = {
@@ -54,4 +55,19 @@ export type TeamPermissions = {
 export type RoleOption = {
     value: TeamRole;
     label: string;
+};
+
+export type CategoryOption = {
+    value: string;
+    label: string;
+};
+
+export type StudioDetails = {
+    id: number;
+    name: string;
+    slug: string;
+    category: string | null;
+    city: string | null;
+    whatsappNumber: string | null;
+    logoUrl: string | null;
 };

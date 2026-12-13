@@ -1,52 +1,52 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import PageHeader from '@/components/page-header';
 import PendingInvitationsModal from '@/components/pending-invitations-modal';
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
-import { dashboard } from '@/routes';
 import type { DashboardInvitation } from '@/types';
 
 type Props = {
     pendingInvitations?: DashboardInvitation[];
 };
 
+/**
+ * *Beranda*. The full dashboard (needs action, counts, active projects,
+ * activity) arrives with projects in S20; until then it greets the person
+ * and says what the space is for.
+ */
 export default function Dashboard({ pendingInvitations = [] }: Props) {
+    const { auth, currentTeam } = usePage().props;
     const [showInvitations, setShowInvitations] = useState(
         pendingInvitations.length > 0,
     );
+    const firstName = auth.user.name.split(' ')[0];
 
     return (
         <>
-            <Head title="Dashboard" />
+            <Head title="Beranda" />
             <PendingInvitationsModal
                 invitations={pendingInvitations}
                 open={pendingInvitations.length > 0 && showInvitations}
                 onOpenChange={setShowInvitations}
             />
-            <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                <div className="grid auto-rows-min gap-4 md:grid-cols-3">
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                    <div className="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                    </div>
-                </div>
-                <div className="relative min-h-[100vh] flex-1 overflow-hidden rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border">
-                    <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
-                </div>
-            </div>
+
+            <PageHeader
+                title={`Halo, ${firstName}`}
+                description={
+                    currentTeam
+                        ? `Ringkasan proyek ${currentTeam.name}.`
+                        : undefined
+                }
+            />
+
+            <section className="mt-16 flex flex-col items-center text-center">
+                <h2 className="text-subheading font-semibold">
+                    Belum ada proyek
+                </h2>
+                <p className="mt-2 max-w-[44ch] text-ink-muted">
+                    Proyek, tahap dan pin revisi dari klien akan tampil di sini
+                    begitu proyek pertama dibuat.
+                </p>
+            </section>
         </>
     );
 }
-
-Dashboard.layout = (props: { currentTeam?: { slug: string } | null }) => ({
-    breadcrumbs: [
-        {
-            title: 'Dashboard',
-            href: props.currentTeam ? dashboard(props.currentTeam.slug) : '/',
-        },
-    ],
-});

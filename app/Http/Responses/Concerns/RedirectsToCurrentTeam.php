@@ -2,31 +2,28 @@
 
 namespace App\Http\Responses\Concerns;
 
-use App\Models\Team;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 
 trait RedirectsToCurrentTeam
 {
+    /**
+     * Send the user to their current studio, or to *Buat studio* when they
+     * have none yet (WSP-001, D-020).
+     */
     protected function redirectPathForCurrentTeam(Request $request, string $redirect): string
     {
-        $team = $this->currentTeam($request);
-
-        URL::defaults(['current_team' => $team->slug]);
-
-        return "/{$team->slug}{$redirect}";
-    }
-
-    protected function currentTeam(Request $request): Team
-    {
         $user = $request->user();
-
         abort_if(! $user, 403);
 
-        $team = $user->currentTeam ?? $user->personalTeam();
+        $studio = $user->currentStudio();
 
-        abort_if(! $team, 403);
+        if ($studio === null) {
+            return route('teams.create', absolute: false);
+        }
 
-        return $team;
+        URL::defaults(['current_team' => $studio->slug]);
+
+        return "/{$studio->slug}{$redirect}";
     }
 }
