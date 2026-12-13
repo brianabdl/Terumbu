@@ -54,9 +54,10 @@ class RecordActivity
 
     /**
      * Team members appear by first name and role, never by email; clients by
-     * their name; the system as *Sistem*.
+     * their name; the system as *Sistem*. Other records that show who did
+     * something (stage updates) use the same name.
      */
-    private function actorName(Project $project, User|Client|null $actor): string
+    public function actorName(Project $project, User|Client|null $actor): string
     {
         if ($actor instanceof User) {
             $firstName = strtok($actor->name, ' ') ?: $actor->name;

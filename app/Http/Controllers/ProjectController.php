@@ -4,15 +4,19 @@ namespace App\Http\Controllers;
 
 use App\Actions\Projects\CreateProject;
 use App\Enums\ActivityCategory;
+use App\Enums\ActivityType;
 use App\Enums\ProjectType;
 use App\Enums\StageStatus;
 use App\Http\Requests\Projects\StoreProjectRequest;
 use App\Http\Requests\Projects\UpdateProjectRequest;
+use App\Http\Requests\Stages\StoreStageUpdateRequest;
 use App\Models\ActivityEvent;
 use App\Models\Client;
 use App\Models\Project;
 use App\Models\Stage;
 use App\Models\StageTemplate;
+use App\Models\StageUpdate;
+use App\Models\StageUpdatePhoto;
 use App\Models\Team;
 use App\Support\WhatsApp;
 use App\Support\Wib;
@@ -139,17 +143,7 @@ class ProjectController extends Controller
                 'completedAt' => $project->completed_at?->toIso8601String(),
                 'clientWhatsapp' => WhatsApp::display($project->client->whatsapp_number),
             ],
-            'stages' => $project->stages->map(fn (Stage $stage) => [
-                'id' => $stage->id,
-                'position' => $stage->position,
-                'name' => $stage->name,
-                'kind' => $stage->kind->value,
-                'kindLabel' => $stage->kind->label(),
-                'requiresApproval' => $stage->requires_approval,
-                'status' => $stage->status->value,
-                'statusLabel' => $stage->status->label(),
-                'dueDate' => $stage->due_date?->toDateString(),
-            ]),
+            'stages' => $this->stagesFor($project),
             'history' => $project->activityEvents()
                 ->when($category, fn (Builder|HasMany $query) => $query->where('category', $category))
                 ->newestFirst()
@@ -165,7 +159,9 @@ class ProjectController extends Controller
             'can' => [
                 'update' => $request->user()->can('update', $project),
                 'cancel' => $request->user()->can('cancel', $project),
+                'workOnStages' => $request->user()->can('workOnStages', $project),
             ],
+            'maxPhotos' => StoreStageUpdateRequest::MAX_PHOTOS,
         ]);
     }
 
@@ -178,6 +174,50 @@ class ProjectController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Proyek disimpan.']);
 
         return back();
+    }
+
+    /**
+     * The stage timeline (F03): each stage with its dates, the gate holding
+     * it back, the client's latest revision note while it is being reworked,
+     * and the notes and photos posted on it.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function stagesFor(Project $project): array
+    {
+        $stages = $project->stages()->with('updates.photos')->get();
+
+        $revisionNotes = $project->activityEvents()
+            ->where('type', ActivityType::StageRevisionRequested)
+            ->where('subject_type', (new Stage)->getMorphClass())
+            ->oldest('occurred_at')
+            ->oldest('id')
+            ->get()
+            ->mapWithKeys(fn (ActivityEvent $event) => [$event->subject_id => $event->data['note'] ?? null]);
+
+        return $stages->map(fn (Stage $stage) => [
+            'id' => $stage->id,
+            'position' => $stage->position,
+            'name' => $stage->name,
+            'kind' => $stage->kind->value,
+            'kindLabel' => $stage->kind->label(),
+            'requiresApproval' => $stage->requires_approval,
+            'status' => $stage->status->value,
+            'statusLabel' => $stage->status->label(),
+            'dueDate' => $stage->due_date?->toDateString(),
+            'isOverdue' => $stage->isOverdue(),
+            'startedAt' => $stage->started_at?->toIso8601String(),
+            'completedAt' => $stage->completed_at?->toIso8601String(),
+            'blockedBy' => $stage->status === StageStatus::Pending ? $stage->blockingGateIn($stages)?->name : null,
+            'revisionNote' => $stage->status === StageStatus::InProgress ? $revisionNotes->get($stage->id) : null,
+            'updates' => $stage->updates->map(fn (StageUpdate $update) => [
+                'id' => $update->id,
+                'authorName' => $update->author_name,
+                'note' => $update->note,
+                'postedAt' => $update->created_at->toIso8601String(),
+                'photos' => $update->photos->map(fn (StageUpdatePhoto $photo) => $photo->toLinks()),
+            ]),
+        ])->all();
     }
 
     /**

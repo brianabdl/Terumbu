@@ -22,6 +22,13 @@ enum ActivityType: string
     case ProjectCompleted = 'project.completed';
     case ProjectCancelled = 'project.cancelled';
     case ProjectCodeRotated = 'project.code_rotated';
+    case StageStarted = 'stage.started';
+    case StageSubmitted = 'stage.submitted';
+    case StageRevisionRequested = 'stage.revision_requested';
+    case StageApproved = 'stage.approved';
+    case StageCompleted = 'stage.completed';
+    case StageUpdatePosted = 'stage.update_posted';
+    case StagePlanChanged = 'stage.plan_changed';
 
     public function category(): ActivityCategory
     {
@@ -34,6 +41,13 @@ enum ActivityType: string
             self::ProjectCompleted,
             self::ProjectCancelled,
             self::ProjectCodeRotated => ActivityCategory::Project,
+            self::StageStarted,
+            self::StageSubmitted,
+            self::StageRevisionRequested,
+            self::StageApproved,
+            self::StageCompleted,
+            self::StageUpdatePosted,
+            self::StagePlanChanged => ActivityCategory::Stage,
         };
     }
 
@@ -65,7 +79,59 @@ enum ActivityType: string
             self::ProjectCompleted => 'Proyek selesai',
             self::ProjectCancelled => "{$actorName} membatalkan proyek".self::reason($data),
             self::ProjectCodeRotated => "{$actorName} mengganti kode proyek",
+            self::StageStarted => "{$actorName} memulai tahap {$data['stage']}",
+            self::StageSubmitted => "{$actorName} meminta persetujuan untuk tahap {$data['stage']}",
+            self::StageRevisionRequested => "{$actorName} meminta revisi tahap {$data['stage']}".self::note($data),
+            self::StageApproved => "{$actorName} menyetujui tahap {$data['stage']}",
+            self::StageCompleted => "{$actorName} menyelesaikan tahap {$data['stage']}",
+            self::StageUpdatePosted => "{$actorName} menambahkan kabar di tahap {$data['stage']}"
+                .((int) ($data['photos'] ?? 0) > 0 ? " ({$data['photos']} foto)" : ''),
+            self::StagePlanChanged => "{$actorName} mengubah rencana tahap: ".self::planChanges($data),
         };
+    }
+
+    /**
+     * `menambah Pekerjaan kolam; menghapus RAB; mengubah urutan`.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function planChanges(array $data): string
+    {
+        $changes = [];
+
+        if (! empty($data['added'])) {
+            $changes[] = 'menambah '.implode(', ', (array) $data['added']);
+        }
+
+        if (! empty($data['removed'])) {
+            $changes[] = 'menghapus '.implode(', ', (array) $data['removed']);
+        }
+
+        foreach ((array) ($data['renamed'] ?? []) as [$old, $new]) {
+            $changes[] = "mengganti nama {$old} menjadi {$new}";
+        }
+
+        if (! empty($data['changed'])) {
+            $changes[] = 'mengubah jenis atau persetujuan '.implode(', ', (array) $data['changed']);
+        }
+
+        if (! empty($data['reordered'])) {
+            $changes[] = 'mengubah urutan';
+        }
+
+        if (! empty($data['due_dates'])) {
+            $changes[] = "mengubah tenggat {$data['due_dates']} tahap";
+        }
+
+        return implode('; ', $changes);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function note(array $data): string
+    {
+        return isset($data['note']) && $data['note'] !== '' ? ": {$data['note']}" : '';
     }
 
     private static function date(mixed $value): string

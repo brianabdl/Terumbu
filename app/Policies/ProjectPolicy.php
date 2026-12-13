@@ -8,8 +8,9 @@ use App\Models\Team;
 use App\Models\User;
 
 /**
- * Everyone in the studio sees its projects; owners and admins run them, and
- * only owners cancel (03). Completed and cancelled projects are read-only.
+ * Everyone in the studio sees its projects and works on their stages;
+ * owners and admins run them and edit the stage plan, and only owners
+ * cancel (03). Completed and cancelled projects are read-only.
  */
 class ProjectPolicy
 {
@@ -32,6 +33,15 @@ class ProjectPolicy
     {
         return $project->isOpen()
             && $user->hasTeamPermission($project->team, TeamPermission::UpdateProject);
+    }
+
+    /**
+     * Start, finish and submit stages, and post stage updates (STG-007,
+     * STG-016). Approving is the client's alone (STG-015).
+     */
+    public function workOnStages(User $user, Project $project): bool
+    {
+        return $project->isOpen() && $user->belongsToTeam($project->team);
     }
 
     public function cancel(User $user, Project $project): bool

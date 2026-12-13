@@ -31,6 +31,31 @@ class StageFactory extends Factory
         ];
     }
 
+    /**
+     * The client must approve it before later gated work starts.
+     */
+    public function gated(): static
+    {
+        return $this->state(fn (array $attributes) => ['requires_approval' => true]);
+    }
+
+    public function inProgress(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => StageStatus::InProgress,
+            'started_at' => now()->subDay(),
+        ]);
+    }
+
+    public function awaitingApproval(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => StageStatus::AwaitingApproval,
+            'requires_approval' => true,
+            'started_at' => now()->subDay(),
+        ]);
+    }
+
     public function completed(): static
     {
         return $this->state(fn (array $attributes) => [

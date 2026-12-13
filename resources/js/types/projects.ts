@@ -33,6 +33,22 @@ export type StageStatusValue =
     | 'awaiting_approval'
     | 'completed';
 
+export type StagePhoto = {
+    id: number;
+    url: string;
+    thumbnailUrl: string;
+    width: number;
+    height: number;
+};
+
+export type StageUpdateItem = {
+    id: number;
+    authorName: string;
+    note: string | null;
+    postedAt: string;
+    photos: StagePhoto[];
+};
+
 export type ProjectStage = {
     id: number;
     position: number;
@@ -43,6 +59,14 @@ export type ProjectStage = {
     status: StageStatusValue;
     statusLabel: string;
     dueDate: string | null;
+    isOverdue: boolean;
+    startedAt: string | null;
+    completedAt: string | null;
+    /** The earlier gated stage the client must approve first (STG-006). */
+    blockedBy: string | null;
+    /** The client's latest revision note while the stage is reworked. */
+    revisionNote: string | null;
+    updates: StageUpdateItem[];
 };
 
 export type TimelineItem = {

@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PrivateFileController;
 use App\Http\Controllers\ProjectChangeController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\StageController;
 use App\Http\Controllers\StageTemplateController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
@@ -35,6 +36,15 @@ Route::prefix('{current_team}')
                 Route::delete('projects/{project}/hold', 'resume')->name('projects.resume');
                 Route::post('projects/{project}/cancel', 'cancel')->name('projects.cancel');
                 Route::post('projects/{project}/code', 'rotateCode')->name('projects.rotate-code');
+            });
+
+            Route::controller(StageController::class)->group(function () {
+                Route::get('projects/{project}/stages', 'edit')->name('projects.stages.edit');
+                Route::put('projects/{project}/stages', 'update')->name('projects.stages.update');
+                Route::post('projects/{project}/stages/{stage}/start', 'start')->name('stages.start');
+                Route::post('projects/{project}/stages/{stage}/complete', 'complete')->name('stages.complete');
+                Route::post('projects/{project}/stages/{stage}/submit', 'submit')->name('stages.submit');
+                Route::post('projects/{project}/stages/{stage}/updates', 'storeUpdate')->name('stages.updates.store');
             });
         });
 

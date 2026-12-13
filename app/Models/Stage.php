@@ -4,12 +4,16 @@ namespace App\Models;
 
 use App\Enums\StageKind;
 use App\Enums\StageStatus;
+use App\Support\Wib;
 use Database\Factories\StageFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * One step of a project (F03).
@@ -26,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $started_at
  * @property Carbon|null $completed_at
  * @property-read Project $project
+ * @property-read Approval|null $approval
  */
 #[Fillable([
     'project_id', 'position', 'name', 'kind', 'requires_approval', 'revision_allowance',
@@ -37,11 +42,66 @@ class Stage extends Model
     use HasFactory;
 
     /**
+     * Not completed and past its due date in WIB (STG-005).
+     */
+    public function isOverdue(): bool
+    {
+        return $this->status !== StageStatus::Completed
+            && $this->due_date !== null
+            && $this->due_date->lt(Wib::today());
+    }
+
+    /**
+     * The first earlier approval-gated stage that is not completed yet, which
+     * keeps this stage from starting (STG-006). Later stages and non-gated
+     * stages never hold it back.
+     *
+     * @param  Collection<int, Stage>  $stages  All stages of the project.
+     */
+    public function blockingGateIn(Collection $stages): ?Stage
+    {
+        return $stages
+            ->sortBy('position')
+            ->first(fn (Stage $stage) => $stage->position < $this->position
+                && $stage->requires_approval
+                && $stage->status !== StageStatus::Completed);
+    }
+
+    /**
+     * What the client confirms when approving (STG-011). It is stored with
+     * the approval as text, so later renames never change what was agreed.
+     */
+    public function approvalStatement(): string
+    {
+        return "Saya menyetujui {$this->name} untuk proyek {$this->project->title}.";
+    }
+
+    /**
      * @return BelongsTo<Project, $this>
      */
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /**
+     * The client's approval, once given (STG-012).
+     *
+     * @return HasOne<Approval, $this>
+     */
+    public function approval(): HasOne
+    {
+        return $this->hasOne(Approval::class);
+    }
+
+    /**
+     * Notes and photos posted on this stage, newest first (STG-016).
+     *
+     * @return HasMany<StageUpdate, $this>
+     */
+    public function updates(): HasMany
+    {
+        return $this->hasMany(StageUpdate::class)->latest()->orderByDesc('id');
     }
 
     /**

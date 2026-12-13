@@ -1,6 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Check, ChevronDown, Circle, Dot, Hand } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { ChevronDown, ListOrdered, MessageSquarePlus } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import ActivityTimeline from '@/components/activity-timeline';
@@ -10,6 +9,8 @@ import ProjectStatusBadge from '@/components/project-status-badge';
 import ReasonDialog from '@/components/reason-dialog';
 import ReefMeter from '@/components/reef-meter';
 import RupiahInput from '@/components/rupiah-input';
+import StageTimeline from '@/components/stage-timeline';
+import StageUpdateDialog from '@/components/stage-update-dialog';
 import {
     Dialog,
     DialogClose,
@@ -40,12 +41,14 @@ import {
     update,
     value as changeValue,
 } from '@/routes/projects';
+import { edit as editStages } from '@/routes/projects/stages';
+import { complete, start, submit } from '@/routes/stages';
+import { store as storeUpdate } from '@/routes/stages/updates';
 import type {
     Option,
     Paginated,
     ProjectDetail,
     ProjectStage,
-    StageStatusValue,
     TimelineItem,
 } from '@/types';
 
@@ -56,8 +59,60 @@ type Props = {
     historyCategories: Option[];
     historyCategory: string | null;
     types: Option[];
-    can: { update: boolean; cancel: boolean };
+    can: { update: boolean; cancel: boolean; workOnStages: boolean };
+    maxPhotos: number;
 };
+
+type StageAction = 'start' | 'complete' | 'submit';
+
+const stageActions: Record<
+    StageAction,
+    {
+        label: string;
+        title: (stage: ProjectStage) => string;
+        description: string;
+        route: typeof start;
+    }
+> = {
+    start: {
+        label: 'Mulai tahap',
+        title: (stage) => `Mulai tahap ${stage.name}?`,
+        description:
+            'Klien melihat tahap ini sedang dikerjakan, dan tercatat di riwayat proyek.',
+        route: start,
+    },
+    complete: {
+        label: 'Tandai selesai',
+        title: (stage) => `Tandai ${stage.name} selesai?`,
+        description:
+            'Tahap yang sudah selesai tidak bisa dibuka lagi. Klien melihatnya di riwayat proyek.',
+        route: complete,
+    },
+    submit: {
+        label: 'Minta persetujuan klien',
+        title: (stage) => `Minta persetujuan untuk ${stage.name}?`,
+        description:
+            'Klien menyetujui atau meminta revisi dari halaman proyeknya. Tahap berikutnya yang perlu persetujuan menunggu sampai tahap ini disetujui.',
+        route: submit,
+    },
+};
+
+/** The one thing the studio can move a stage on with, if any (STG-007). */
+function nextActionFor(stage: ProjectStage): StageAction | null {
+    if (stage.status === 'pending') {
+        return stage.blockedBy ? null : 'start';
+    }
+
+    if (stage.status === 'in_progress') {
+        if (!stage.requiresApproval) {
+            return 'complete';
+        }
+
+        return stage.kind === 'design' ? null : 'submit';
+    }
+
+    return null;
+}
 
 type DialogName =
     | 'details'
@@ -82,6 +137,7 @@ export default function ProjectShow({
     historyCategory,
     types,
     can,
+    maxPhotos,
 }: Props) {
     const { currentTeam } = usePage().props;
     const route = {
@@ -91,7 +147,67 @@ export default function ProjectShow({
     const [dialog, setDialog] = useState<DialogName>(null);
     const close = (open: boolean) => !open && setDialog(null);
 
+    const [stageDialog, setStageDialog] = useState<{
+        stage: ProjectStage;
+        action: StageAction;
+    } | null>(null);
+    const [updateStage, setUpdateStage] = useState<ProjectStage | null>(null);
+
     const currentStage = stages.find((stage) => stage.status !== 'completed');
+    const running = project.status === 'active';
+    const firstWithAction = running
+        ? stages.find((stage) => nextActionFor(stage) !== null)
+        : undefined;
+
+    const renderStageActions = (stage: ProjectStage) => {
+        if (!can.workOnStages) {
+            return null;
+        }
+
+        const action = running ? nextActionFor(stage) : null;
+        const hint =
+            stage.status === 'awaiting_approval'
+                ? 'Menunggu klien menyetujui dari halaman proyeknya.'
+                : stage.status === 'in_progress' &&
+                    stage.requiresApproval &&
+                    stage.kind === 'design'
+                  ? 'Tahap desain dikirim ke klien dengan menerbitkan versi desain.'
+                  : null;
+
+        return (
+            <div className="grid gap-3">
+                {hint && <p className="text-small text-ink-muted">{hint}</p>}
+                <div className="flex flex-wrap gap-2">
+                    {action && (
+                        <button
+                            type="button"
+                            onClick={() => setStageDialog({ stage, action })}
+                            className={reefButton({
+                                variant:
+                                    stage.id === firstWithAction?.id
+                                        ? 'primary'
+                                        : 'outline',
+                                size: 'sm',
+                            })}
+                        >
+                            {stageActions[action].label}
+                        </button>
+                    )}
+                    <button
+                        type="button"
+                        onClick={() => setUpdateStage(stage)}
+                        className={reefButton({
+                            variant: 'outline',
+                            size: 'sm',
+                        })}
+                    >
+                        <MessageSquarePlus aria-hidden="true" />
+                        Tambah kabar
+                    </button>
+                </div>
+            </div>
+        );
+    };
 
     return (
         <>
@@ -209,21 +325,24 @@ export default function ProjectShow({
             </dl>
 
             <section aria-labelledby="stages-heading" className="mt-12">
-                <h2 id="stages-heading" className="text-heading font-bold">
-                    Tahap
-                </h2>
-                <ol className="mt-6 grid">
-                    {stages.map((stage, position) => (
-                        <StageStep
-                            key={stage.id}
-                            stage={stage}
-                            last={position === stages.length - 1}
-                            nextDone={
-                                stages[position + 1]?.status === 'completed'
-                            }
-                        />
-                    ))}
-                </ol>
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="stages-heading" className="text-heading font-bold">
+                        Tahap
+                    </h2>
+                    {can.update && running && (
+                        <Link
+                            href={editStages(route)}
+                            className={reefButton({
+                                variant: 'outline',
+                                size: 'sm',
+                            })}
+                        >
+                            <ListOrdered aria-hidden="true" />
+                            Atur tahap
+                        </Link>
+                    )}
+                </div>
+                <StageTimeline stages={stages} actions={renderStageActions} />
             </section>
 
             <section aria-labelledby="history-heading" className="mt-12">
@@ -336,6 +455,32 @@ export default function ProjectShow({
                 </>
             )}
 
+            {stageDialog && (
+                <ConfirmDialog
+                    open
+                    onOpenChange={(open) => !open && setStageDialog(null)}
+                    title={stageActions[stageDialog.action].title(
+                        stageDialog.stage,
+                    )}
+                    description={stageActions[stageDialog.action].description}
+                    confirmLabel={stageActions[stageDialog.action].label}
+                    action={stageActions[stageDialog.action].route({
+                        ...route,
+                        stage: stageDialog.stage.id,
+                    })}
+                />
+            )}
+
+            {can.workOnStages && updateStage && (
+                <StageUpdateDialog
+                    open
+                    onOpenChange={(open) => !open && setUpdateStage(null)}
+                    stageName={updateStage.name}
+                    maxPhotos={maxPhotos}
+                    action={storeUpdate({ ...route, stage: updateStage.id })}
+                />
+            )}
+
             {can.cancel && (
                 <ReasonDialog
                     open={dialog === 'cancel'}
@@ -406,73 +551,6 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
             <dt className="text-small text-ink-muted">{label}</dt>
             <dd className="mt-1 font-semibold">{children}</dd>
         </div>
-    );
-}
-
-const markers: Record<
-    StageStatusValue,
-    { icon: LucideIcon; className: string }
-> = {
-    pending: {
-        icon: Circle,
-        className: 'border border-line bg-paper text-ink',
-    },
-    in_progress: { icon: Dot, className: 'bg-progress-soft text-progress' },
-    awaiting_approval: {
-        icon: Hand,
-        className: 'bg-waiting-soft text-waiting',
-    },
-    completed: { icon: Check, className: 'bg-success-soft text-success' },
-};
-
-/** A timeline step (DESIGN.md §8): status marker, connector, name, status. */
-function StageStep({
-    stage,
-    last,
-    nextDone,
-}: {
-    stage: ProjectStage;
-    last: boolean;
-    nextDone: boolean;
-}) {
-    const marker = markers[stage.status];
-    const Icon = marker.icon;
-
-    return (
-        <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-4">
-            <div className="flex flex-col items-center">
-                <span
-                    aria-hidden="true"
-                    className={cn(
-                        'flex size-8 shrink-0 items-center justify-center rounded-full',
-                        marker.className,
-                    )}
-                >
-                    <Icon className="size-4" />
-                </span>
-                {!last && (
-                    <span
-                        aria-hidden="true"
-                        className={cn(
-                            'w-0.5 flex-1',
-                            stage.status === 'completed' && nextDone
-                                ? 'bg-success'
-                                : 'bg-line',
-                        )}
-                    />
-                )}
-            </div>
-            <div className={cn('min-w-0', !last && 'pb-6')}>
-                <p className="font-semibold">
-                    {stage.position}. {stage.name}
-                </p>
-                <p className="text-small text-ink-muted">
-                    {stage.statusLabel}, {stage.kindLabel.toLowerCase()}
-                    {stage.requiresApproval && ', perlu persetujuan klien'}
-                    {stage.dueDate && `, tenggat ${formatDate(stage.dueDate)}`}
-                </p>
-            </div>
-        </li>
     );
 }
 

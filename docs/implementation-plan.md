@@ -324,20 +324,35 @@ written.
 
 Covers STG-004–017 (client routes arrive in S10), PRJ-011, D-004, D-006.
 
-- [ ] Stage transitions per 02 §3.2 on the `stages` table (created in
-      S07); `approvals` table (immutable) storing statement text, IP and
-      user agent.
-- [ ] Edit pending stages of a project (add, rename, reorder, remove).
-- [ ] Start, mark done (non-gated), submit for approval (gated), with the
-      STG-006 gate message and on-hold blocking.
-- [ ] Approval and request-revision actions callable by a client session
-      only (STG-015), with stale-screen and double-tap protection.
-- [ ] Completing the last stage completes the project (PRJ-011).
-- [ ] Stage updates: note and up to 10 photos on any stage (STG-016/017).
-- [ ] Stage timeline on the project detail page with due dates and overdue
-      flag.
-- [ ] Tests: AC-F03-01, AC-F03-03, AC-F03-04, AC-F02-03 (through the action),
-      completed stages cannot reopen.
+- [x] Stage transitions per 02 §3.2 on the `stages` table (created in
+      S07); `approvals` table (immutable, one per stage) storing statement
+      text, IP and user agent. The design version column joins in S12.
+- [x] Edit pending stages of a project (add, rename, reorder, remove) on an
+      *Atur tahap* page, with due dates (STG-005). Started stages keep their
+      order and only their due date changes; a pending stage that already
+      has updates for the client cannot be removed. One
+      `stage.plan_changed` event summarises each save.
+- [x] Start, mark done (non-gated), submit for approval (gated), with the
+      STG-006 gate message. Every stage transition, approval included, is
+      refused while the project is on hold, with the hold reason.
+- [x] Approval and request-revision actions callable by a client session
+      only (STG-015): `ChangeStageStatus::approve()` and `requestRevision()`
+      take a `Client`, check the stage still matches the statement the client
+      read (stale screen) and return the stored approval on a repeat (double
+      tap). Their HTTP routes come with the tracker in S10.
+- [x] Completing the last stage completes the project (PRJ-011), by the
+      system, also when a plan edit leaves only completed stages.
+- [x] Stage updates: note and up to 10 photos on any stage (STG-016/017),
+      shrunk in the browser and stored privately with their capture date.
+      Photos are sent in one request; one-by-one upload with retry is SIT-006
+      in S18.
+- [x] Stage timeline on the project detail page with due dates, overdue
+      flag, the gate holding a stage back, the client's revision note and a
+      photo viewer (`components/stage-timeline.tsx`, reusable by the tracker).
+- [x] Tests: AC-F03-01, AC-F03-04 (S07), AC-F02-03 and AC-F03-02 through
+      the action (the instalment part in S16), completed stages cannot
+      reopen. AC-F03-03 needs the client approval endpoint, so it moves to
+      S10 with that route.
 
 **Done when:** a project can be run through its stages from the studio side,
 and the approval action is ready for the tracker.
@@ -388,7 +403,8 @@ UI notes.
 - [ ] `tracker.opened` once per session per day and *Dilihat klien …* on the
       studio side.
 - [ ] Props audit so nothing internal reaches the tracker (TRK-012).
-- [ ] Tests: AC-F03-02, AC-F09-05, TRK-012 payload checks, banners.
+- [ ] Tests: AC-F03-02, AC-F03-03 (moved from S08), AC-F09-05, TRK-012
+      payload checks, banners.
 
 **Done when:** a client can approve or request revision on a gated stage
 from a phone and the studio sees the result.
@@ -654,7 +670,8 @@ Covers the rest of 04, remaining Shoulds, 05 §5.
       compare, WSP-009 role explanations, TRK-016 only if Coulds are reached.
 - [ ] Indonesian error pages and logs without personal data (NFR-OPS-003).
 - [ ] First VPS deploy over HTTPS (NFR-OPS-001): server setup, private
-      uploads folder outside the web root, queue and scheduler, demo seed;
+      uploads folder outside the web root, PHP upload limits that fit ten
+      photos in one stage update, queue and scheduler, demo seed;
       daily backup cron (NFR-OPS-002); full test suite before every deploy
       (NFR-OPS-004). Then re-run J2 and J6 on the hosted app from a real
       phone.

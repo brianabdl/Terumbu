@@ -2,6 +2,7 @@ import type { UrlMethodPair } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import {
     Dialog,
     DialogClose,
@@ -28,7 +29,8 @@ type ConfirmDialogProps = {
 
 /**
  * Asks once before an action that cannot be taken back, naming exactly what
- * will happen on the confirm button.
+ * will happen on the confirm button. If the server refuses, its message is
+ * shown as a toast.
  */
 export default function ConfirmDialog({
     open,
@@ -52,6 +54,17 @@ export default function ConfirmDialog({
             onStart: () => setProcessing(true),
             onFinish: () => setProcessing(false),
             onSuccess: () => onOpenChange(false),
+            // A refused action (a stale screen, a gate) has no field to show
+            // its message under, so it is said in a toast instead.
+            onError: (errors) => {
+                const message = Object.values(errors)[0];
+
+                if (message) {
+                    toast.error(message);
+                }
+
+                onOpenChange(false);
+            },
         });
     };
 

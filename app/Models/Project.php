@@ -150,6 +150,22 @@ class Project extends Model
     }
 
     /**
+     * Why stages cannot be started, finished or approved right now, or null
+     * while the project is active (F03 §6). On hold, the reason is shown.
+     */
+    public function stageWorkBlockedReason(): ?string
+    {
+        return match ($this->status) {
+            ProjectStatus::Active => null,
+            ProjectStatus::OnHold => 'Proyek sedang ditunda'
+                .($this->status_reason ? ": {$this->status_reason}" : '')
+                .'. Tahap bisa dijalankan lagi setelah proyek dilanjutkan.',
+            ProjectStatus::Completed => 'Proyek sudah selesai, jadi tahapnya tidak bisa diubah lagi.',
+            ProjectStatus::Cancelled => 'Proyek sudah dibatalkan, jadi tahapnya tidak bisa diubah lagi.',
+        };
+    }
+
+    /**
      * @return BelongsTo<Team, $this>
      */
     public function team(): BelongsTo
