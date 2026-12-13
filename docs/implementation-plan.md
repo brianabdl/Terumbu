@@ -1,0 +1,612 @@
+# Terumbu implementation plan
+
+| Field | Value |
+| --- | --- |
+| Status | Living document |
+| Source | [PRD](prd/README.md), [DESIGN.md](../DESIGN.md), [OVERVIEW.md](../OVERVIEW.md) |
+| Last updated | 2026-12-13 |
+
+This plan turns the PRD into an ordered list of build steps. Each step is one
+reviewable unit of work (one branch, one or a few commits), leaves the app
+deployable, and names the requirement IDs it covers so the work can be traced
+back to the PRD. Steps follow the milestone order in
+[05-release-plan.md](prd/05-release-plan.md): the core loop comes first, and
+Should items come only after the Musts of the same milestone.
+
+---
+
+## 1. How to track progress
+
+The progress table in §2 is the single place that says what is being built.
+Keep it true at all times (rule recorded in `.ai/rules/general.md`):
+
+1. **Before writing any code for a step**, set its status to `In progress`,
+   fill in *Started* (date) and *By* (name or agent), and commit that change
+   together with, or before, the first commit of the work.
+2. Only start a step when every step in its *Depends on* column is `Done`.
+   One developer builds the steps in table order, committing in small steps
+   straight to `master`.
+3. While working, tick the task checkboxes inside the step (§4 onward) as each
+   task lands.
+4. **When the step is finished**, set its status to `Done`, fill in *Finished*,
+   and note the commit or PR in *Notes*. A step is done only when its *Done
+   when* list holds and the definition of done in
+   [05 §6](prd/05-release-plan.md#6-definition-of-done-per-requirement) is met.
+5. If a step is paused or blocked, set `Blocked` and write why in *Notes*. If
+   the scope of a step changes, edit the step text in the same commit; never
+   leave the plan describing work that will not happen.
+6. Ambiguity found while building goes to
+   [06-decisions.md](prd/06-decisions.md) as an `OQ-NNN`, never guessed in
+   code (PRD workflow §3).
+
+Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
+
+## 2. Progress
+
+| Step | Title | Milestone | Depends on | Status | Started | Finished | By | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| S01 | Locale, formats and shared UI pieces | M1 | — | Todo | | | | |
+| S02 | Private uploads and image handling | M1 | — | Todo | | | | |
+| S03 | Studio permissions and hidden personal team | M1 | — | Todo | | | | |
+| S04 | Studio workspace and app shell | M1 | S01, S02, S03 | Todo | | | | |
+| S05 | Activity history core | M1 | S01 | Todo | | | | |
+| S06 | Stage templates | M1 | S04 | Todo | | | | |
+| S07 | Clients and projects | M1 | S05, S06 | Todo | | | | |
+| S08 | Project stages, gating and approvals | M1 | S07 | Todo | | | | |
+| S09 | Tracker access and client sessions | M2 | S08 | Todo | | | | |
+| S10 | Tracker home and client approvals | M2 | S09 | Todo | | | | |
+| S11 | WhatsApp sharing | M2 | S10 | Todo | | | | |
+| S12 | Design versions | M3 | S08, S02 | Todo | | | | |
+| S13 | Model and image viewer | M3 | S12 | Todo | | | | |
+| S14 | Revision pins and discussions | M3 | S13, S10 | Todo | | | | |
+| S15 | Revision allowance | M3 | S14 | Todo | | | | |
+| S16 | Payment plan and instalments | M4 | S08 | Todo | | | | |
+| S17 | Payments and additional-work charges | M4 | S16, S15 | Todo | | | | |
+| S18 | Site progress | M4 | S08, S10 | Todo | | | | |
+| S19 | Cost estimate (Should) | M4 | S10 | Todo | | | | |
+| S20 | Studio dashboard | M5 | S15, S17, S18 | Todo | | | | |
+| S21 | Verified track record (Should) | M5 | S08, S15 | Todo | | | | |
+| S22 | Public pages | M5 | S09 | Todo | | | | |
+| S23 | Demo content and judge access | M5 | S20, S22 | Todo | | | | |
+| S24 | Hardening, Shoulds and submission | M6 | S23 | Todo | | | | |
+
+## 3. Conventions for every step
+
+These follow the PRD, AGENTS.md and `.ai/rules`; they are listed once here so
+each step does not repeat them.
+
+- **Studio scope.** Studio routes live under `/{current_team}/…` with the
+  existing `EnsureTeamMembership` middleware. Nested route bindings are
+  scoped to the active studio, and every query goes through the studio
+  (invariant 5 in [02 §5](prd/02-domain-model.md#5-invariants)).
+- **Authorisation.** Extend `TeamPermission` and `TeamRole::permissions()`
+  (03 §3); check permissions in policies or Form Requests on the server, never
+  only by hiding buttons (NFR-SEC-001).
+- **Validation.** Every write goes through a Form Request (NFR-SEC-007), with
+  Indonesian messages taken from the PRD's edge-case tables.
+- **State changes.** One action class per transition in `app/Actions/…`,
+  following `app/Actions/Teams/CreateTeam.php`. Transitions run in a database
+  transaction and lock the row they change, so a double tap cannot write two
+  approvals or two payments.
+- **Records.** Statuses and kinds are backed enums with TitleCase keys.
+  Approval, payment and activity records have no update or delete path
+  (NFR-SEC-009); payments are voided, projects cancelled, never deleted.
+- **Money and time.** Whole rupiah in integer columns. Timestamps are stored
+  in UTC and shown in WIB; "today" for late, overdue and due checks is always
+  today in `Asia/Jakarta`, through one helper.
+- **Activity.** Every action in a feature's *Activity events* table writes
+  exactly one event through the recorder from S05.
+- **Frontend.** Inertia pages in `resources/js/pages`, Wayfinder for every
+  URL, DESIGN.md tokens only, reuse `reef-meter.tsx`, `status-badge.tsx`,
+  `lib/reef-button.ts` and `lib/reef-input.ts`. Pages work from 360 px.
+  Heavy pieces (the 3D viewer) load lazily (NFR-PERF-007).
+- **Tests.** Pest feature tests for each acceptance criterion and for
+  forbidden roles; test names carry the requirement ID. Run the affected
+  tests, then `vendor/bin/pint --dirty --format agent`.
+- **Dependencies.** None added without a written reason the team agrees to
+  (NFR-MAINT-002). The plan below needs none: the browser canvas and PHP GD
+  (installed) handle image resizing, and `@google/model-viewer` is already a
+  dependency.
+- **Should items** are built inside the step that owns them, after that
+  step's Musts work.
+- **Deployment.** The app is not deployed yet; the first VPS deploy happens in
+  S24. Until then, phone checks run against the local app over the local
+  network or a tunnel.
+
+### Planning decisions (2026-12-13)
+
+| Topic | Decision |
+| --- | --- |
+| Time storage | UTC in the database, WIB on screen and for "today" checks. |
+| Client sessions | A `tracker_sessions` table with a hashed token per device and project, kept in a 30-day cookie; studio sessions keep Laravel's default lifetime. |
+| Photo resizing | The browser shrinks photos before upload; the server still validates and resizes with GD. |
+| Dark mode | Removed; the app is light-only per DESIGN.md. |
+| Indonesian text | `lang/id` files, including validation, so Fortify and Form Requests speak Indonesian; starter pages translated. |
+| Demo house v2 | Made with Claude through the Blender MCP from `resources/art/demo-house.blend`, reviewed by the developer before export. |
+| Workflow | One developer, small commits straight to `master`, deploy once the app is ready. |
+
+---
+
+## M1 · Projects core
+
+Exit: J1 and J2 steps 1–2 pass; AC-F01–F03 and AC-F13-01/02 are tested.
+
+### S01 · Locale, formats and shared UI pieces
+
+Covers NFR-L10N-001–004, D-013.
+
+- [ ] Keep `app.timezone` at UTC; add one helper for "today in WIB" and show
+      every time in `Asia/Jakarta`.
+- [ ] Set the locale to `id` (`APP_LOCALE`, faker `id_ID` for factories),
+      publish the lang files and write `lang/id/validation.php` (and the
+      auth and password strings) in Indonesian, checking existing auth tests
+      stay green (NFR-SEC-010).
+- [ ] WhatsApp number normaliser (`08…`, `628…`, `+628…` → E.164) as a
+      validation rule plus a cast, and a masking helper
+      (`+62 812-••••-7890`, NFR-PRIV-005).
+- [ ] Rupiah and date formatters on both sides: PHP for messages and
+      WhatsApp text, TypeScript for the UI (`Rp125.000.000`, `13 Des 2026`,
+      `14.05 WIB`), with tabular figures.
+- [ ] Unit tests for the normaliser, the formatters and the WIB "today"
+      helper around midnight UTC.
+
+**Done when:** the unit tests pass and the formatters are used nowhere
+inconsistently (one helper per format on each side).
+
+### S02 · Private uploads and image handling
+
+Covers NFR-SEC-005, NFR-SEC-006, NFR-PERF-005, NFR-FILE-002, NFR-FILE-004,
+NFR-FILE-006, D-021.
+
+- [ ] A private disk outside the web root for all uploads.
+- [ ] A small browser helper that shrinks a photo to 2048 px with canvas
+      before upload and reads its capture date first, so phones on weak 4G
+      send far less.
+- [ ] An upload service that checks real content type and size (JPG, PNG,
+      WebP; GLB arrives in S12), still resizes anything over 2048 px and
+      writes a thumbnail with GD, and keeps the capture date.
+- [ ] A file-serving route that authorises the viewer (studio member or the
+      project's client session from S09) before streaming the file.
+- [ ] Feature tests: a renamed non-image is refused; the direct storage path
+      is not reachable; stored variants exist.
+
+**Done when:** any later feature can store and serve a private image with one
+call, and the tests above pass.
+
+### S03 · Studio permissions and hidden personal team
+
+Covers 03 (permission matrix), D-001, D-020, WSP-007, WSP-011.
+
+- [ ] Add every permission from the 03 matrix to `TeamPermission` and map
+      them in `TeamRole::permissions()` (owner all; admin projects and money;
+      member day-to-day work).
+- [ ] Indonesian role labels (*Pemilik*, *Admin*, *Anggota*).
+- [ ] Hide the personal team from the switcher, studio lists and URLs; a
+      user whose only team is personal cannot reach studio routes.
+- [ ] Last owner cannot be removed or demoted:
+      `Studio harus punya minimal satu pemilik.`
+- [ ] Tests for each role against each permission, and for AC-F01-03.
+
+**Done when:** the role matrix in 03 is expressed in code and tested.
+
+### S04 · Studio workspace and app shell
+
+Covers F01 (WSP-001–006, WSP-008, WSP-010 hook), DESIGN.md §7.
+
+- [ ] Migration: studio category, city, WhatsApp number and logo on `teams`.
+- [ ] *Buat studio* onboarding after registration for users with no studio
+      (or waiting for an invitation), with privacy link (NFR-PRIV-002).
+- [ ] Studio settings page (*Studio*): edit details and logo (≤ 2 MB,
+      initials fallback); owner and admin only.
+- [ ] App shell per DESIGN.md §7: sidebar on paper with *Beranda · Proyek ·
+      Template · Tim · Studio*, bottom tab bar (64 px) on phones, studio
+      switcher. Replace the starter dashboard shell.
+- [ ] Remove dark mode: the appearance settings page, its route, the
+      appearance middleware and dark styles.
+- [ ] Translate the starter's auth, settings and team pages to Indonesian
+      with the glossary terms (*studio*, *anggota tim*).
+- [ ] Creating a studio calls the default-template hook (filled in S06).
+- [ ] Tests: AC-F01-01 (without the template assertion until S06),
+      AC-F01-02, validation messages from F01 §6.
+
+**Done when:** J1 steps 1 and 3 work in the browser at 360 px and on desktop.
+
+### S05 · Activity history core
+
+Covers ACT-001–006, ACT-008, F13.
+
+- [ ] `activity_events` table and model with no update or delete path.
+- [ ] Event type enum carrying, per type: category (tahap, desain,
+      pembayaran, lapangan, proyek) and client visibility.
+- [ ] A recorder that stores actor type, actor ID, subject, a data snapshot
+      and time; system events name *Sistem*.
+- [ ] Sentence rendering from the snapshot in Indonesian
+      (`Hendra menyetujui Desain 3D versi 3 · 12 Jan 2027, 14.05 WIB`).
+- [ ] History timeline component (DESIGN.md §8), grouped by day, newest
+      first, 25 per page, category filter.
+- [ ] Tests: AC-F13-01, AC-F13-02, append-only.
+
+**Done when:** later steps can record and show events with one call each.
+Event types are added by the step that introduces them.
+
+### S06 · Stage templates
+
+Covers STG-001–003, WSP-010.
+
+- [ ] `stage_templates` and `template_stages` tables (name, kind,
+      requires approval, default revision allowance 0–10).
+- [ ] Default *Rumah tinggal* template on studio creation (STG-001).
+- [ ] *Template* page: create, rename, reorder, duplicate, archive; owner and
+      admin only.
+- [ ] Tests: AC-F01-01 template assertion, template permissions.
+
+**Done when:** J1 step 2 works.
+
+### S07 · Clients and projects
+
+Covers PRJ-001–016 (PRJ-015 Should), PRJ-017 layout skeleton, D-002, D-009,
+D-016, D-018, events `project.*`.
+
+- [ ] `clients` table (unique per studio by WhatsApp number) and `projects`
+      table per 02 §2.
+- [ ] Project code generator `TRB-XXXX` from the D-002 alphabet, unique
+      across studios, retry on collision.
+- [ ] *Buat proyek* form: existing or new client (with consent tick
+      PRJ-006 and the known-number prompt), template choice, value and date
+      validation. Creating copies template stages as pending stages.
+- [ ] Project list (*Proyek*): project cards with small reef meter, filters
+      by status including late, search by title, client or code, pagination.
+- [ ] Project detail page skeleton in the PRJ-017 order; sections fill in
+      later steps.
+- [ ] Late flag, put on hold and resume (reason), cancel (owner only,
+      reason, read-only after), target date and value changes with reason,
+      rotate code (Should).
+- [ ] Tests: AC-F02-01, AC-F02-02, AC-F02-04, PRJ-005 errors, code alphabet,
+      studio isolation.
+
+**Done when:** J2 step 1 works and every `project.*` event in F02 §7 is
+written.
+
+### S08 · Project stages, gating and approvals
+
+Covers STG-004–017 (client routes arrive in S10), PRJ-011, D-004, D-006.
+
+- [ ] `stages` table with status enum and transitions per 02 §3.2; `approvals`
+      table (immutable) storing statement text, IP and user agent.
+- [ ] Edit pending stages of a project (add, rename, reorder, remove).
+- [ ] Start, mark done (non-gated), submit for approval (gated), with the
+      STG-006 gate message and on-hold blocking.
+- [ ] Approval and request-revision actions callable by a client session
+      only (STG-015), with stale-screen and double-tap protection.
+- [ ] Completing the last stage completes the project (PRJ-011).
+- [ ] Stage updates: note and up to 10 photos on any stage (STG-016/017).
+- [ ] Stage timeline on the project detail page with due dates and overdue
+      flag.
+- [ ] Tests: AC-F03-01, AC-F03-03, AC-F03-04, AC-F02-03 (through the action),
+      completed stages cannot reopen.
+
+**Done when:** a project can be run through its stages from the studio side,
+and the approval action is ready for the tracker.
+
+---
+
+## M2 · Client in the loop
+
+Exit: J2 passes end to end on a real phone via WhatsApp, against the local
+app over the local network or a tunnel until the S24 deploy.
+
+### S09 · Tracker access and client sessions
+
+Covers TRK-001–006, TRK-011, TRK-014, NFR-SEC-002–004, D-011, PUB-005 (first
+version), PUB-007.
+
+- [ ] `/lacak` and `/lacak/{code}` entry page (no app navigation), with
+      lenient code input and number normalising.
+- [ ] `tracker_sessions` table: hashed token, project, expires at (30 days),
+      last seen at. The HTTP-only, secure, same-site lax cookie holds the
+      device's tokens; code rotation and *Keluar dari perangkat ini* delete
+      rows. Switcher when the device holds several projects. Studio sessions
+      keep Laravel's default lifetime.
+- [ ] Middleware that resolves the client session for a project and
+      redirects to the entry page (code prefilled) otherwise.
+- [ ] Rate limit 5 failures per 10 minutes per IP and per code, one shared
+      error message.
+- [ ] A first `/privasi` page so every entry form can link it (completed in
+      S22).
+- [ ] Tests: AC-F09-01 to AC-F09-04, rotation ends sessions, expired session
+      message.
+
+**Done when:** a client opens their project with code and number and cannot
+reach any other project.
+
+### S10 · Tracker home and client approvals
+
+Covers TRK-007–010, TRK-012, TRK-013, TRK-015, STG-011–014 client side, F03
+UI notes.
+
+- [ ] Tracker home per DESIGN.md §7 and TRK-007: studio header, title and
+      code, large reef meter, status line, next-action card, title block,
+      sections (stages, history; design, payments, costs and site sections
+      fill in later steps), *Chat studio*.
+- [ ] Approval bottom sheet with the exact statement; *Minta revisi* with a
+      required note; toasts per DESIGN.md §10.
+- [ ] Banners for on hold, completed and cancelled projects.
+- [ ] `tracker.opened` once per session per day and *Dilihat klien …* on the
+      studio side.
+- [ ] Props audit so nothing internal reaches the tracker (TRK-012).
+- [ ] Tests: AC-F03-02, AC-F09-05, TRK-012 payload checks, banners.
+
+**Done when:** a client can approve or request revision on a gated stage
+from a phone and the studio sees the result.
+
+### S11 · WhatsApp sharing
+
+Covers WAS-001–007, F10 §4 templates.
+
+- [ ] Message builder with the six templates, studio voice, tracker link and
+      code, change-note truncation at 200 characters.
+- [ ] *Kirim ke klien* button with a preview the member can edit for this
+      send (Should), opening `wa.me`.
+- [ ] `whatsapp.share_opened` event (internal).
+- [ ] Place the button after project creation, on stages awaiting approval
+      and on project completion. Later steps add it for versions (S12),
+      due instalments (S16) and site updates (S18).
+- [ ] Tests: AC-F10-01, AC-F10-02 for every template.
+
+**Done when:** J2 runs end to end through WhatsApp on a real phone.
+
+---
+
+## M3 · Headline: design review
+
+Exit: J3 passes on the reference device; NFR-PERF-003 met with the demo house.
+
+### S12 · Design versions
+
+Covers DRV-001–004, DRV-005 (Should), DRV-006, DRV-009, DRV-023, DRV-025,
+STG-008, D-008, D-012, NFR-FILE-001, NFR-FILE-003.
+
+- [ ] `design_versions` table with status per 02 §3.3, kind model or images,
+      change note, poster, saved named views.
+- [ ] Upload: one GLB (checked by its binary header, ≤ 20 MB) or 1–20
+      images through the S02 service; draft preview and delete.
+- [ ] Publish: one `in_review` per stage, supersede the previous one, stage
+      to awaiting approval, *answered in vN* linking (once pins exist in S14).
+- [ ] *Perubahan dari vN−1* panel and a version switcher (read-only history).
+- [ ] Share button `version_published`.
+- [ ] Tests: AC-F04-02 (pins part after S14), GLB validation, drafts hidden
+      from the client.
+
+**Done when:** a studio can upload and publish versions and the client sees
+the in-review one.
+
+### S13 · Model and image viewer
+
+Covers DRV-007, DRV-008, DRV-010, DRV-016 restore part, DRV-028 (Should),
+NFR-PERF-003, NFR-PERF-007, NFR-COMP-004, NFR-A11Y-005, NFR-A11Y-007.
+
+- [ ] One lazily loaded viewer component around `<model-viewer>`, reusing
+      what `components/landing/revision-pin-demo.tsx` already does: preset
+      views *Depan*, *Samping*, *Atas* (from bounds) plus saved views, camera
+      read and restore, hotspot markers.
+- [ ] Image viewer with pinch zoom, pan and a thumbnail strip, using the
+      same marker and camera-state shape.
+- [ ] Poster while loading; WebGL fallback with poster and pin list;
+      reduced motion makes view changes instant.
+- [ ] Measure the demo house on the reference device (NFR-PERF-003) and
+      note the result here.
+
+**Done when:** both studio and tracker pages can show any version with
+presets and a restorable camera.
+
+### S14 · Revision pins and discussions
+
+Covers DRV-011–022, DRV-024, DRV-026, DRV-027 (Should), D-005, D-015.
+
+- [ ] `revision_pins` and `pin_messages` tables; per-stage numbering; status
+      enum per 02 §3.4; camera view and position stored.
+- [ ] Client pin mode (*Tandai revisi*) with bottom sheet, note, optional
+      reference photo; general notes (*Catatan umum*); keep typed text on a
+      failed save.
+- [ ] Only on the in-review version of an active project; first client pin
+      moves the stage back to in progress (`stage.revision_requested`).
+- [ ] Studio side: model left, pin list and thread right (tabs on phones),
+      status changes with decline reason, filters with counts, internal pins
+      (Should).
+- [ ] Client reopen and withdraw (Should); approve anyway withdraws open
+      pins after confirmation.
+- [ ] Tests: AC-F04-01 (server part), AC-F04-03 to AC-F04-06, the rest of
+      AC-F04-02; keyboard walkthrough for AC-F04-07 recorded as a manual
+      check.
+
+**Done when:** J3 steps 1–4 and 6 work (rounds come in S15).
+
+### S15 · Revision allowance
+
+Covers RVA-001–008, RVA-010, RVA-011, D-007. RVA-009 (charging) lands in
+S17; RVA-012 in S20.
+
+- [ ] Allowance on design stages, copied from the template, editable with a
+      reason until completed, never below rounds used.
+- [ ] Round counting per D-007, *Perbaikan dari studio* and *Putaran
+      tambahan* labels, impact text before publishing.
+- [ ] `Revisi: 2 dari 3 terpakai` on the tracker design card and the studio
+      stage view.
+- [ ] Exhausted-allowance warning before a client pin is saved; pin flagged
+      additional work with outcome pending.
+- [ ] Owner and admin decisions: waive or decline now; charge after S17.
+      Pending pins cannot move on until decided.
+- [ ] Tests: AC-F05-01, AC-F05-02, AC-F05-04, allowance errors.
+
+**Done when:** J3 passes end to end, including rounds left after v2.
+
+---
+
+## M4 · Money and site
+
+Exit: J4 and J5 pass.
+
+### S16 · Payment plan and instalments
+
+Covers PAY-001–007, PAY-013, PAY-014, PAY-016 (Should), PRJ-013 rebalance,
+STG-009, D-004.
+
+- [ ] `instalments` table; plan editor with percent or rupiah entry,
+      remainder to the last instalment, exact-sum check with the difference
+      shown.
+- [ ] Trigger on project start or one stage; linking a stage makes it gated
+      and locks the flag.
+- [ ] Derived status per 02 §3.5 (scheduled, due, overdue, partially paid,
+      paid, cancelled); `instalment.due` written by the system when the
+      trigger is reached.
+- [ ] Suggested 30/20/30/20 plan for new projects (Should).
+- [ ] Cancel an unpaid instalment with a reason; rebalance prompt after a
+      value change.
+- [ ] Share button `payment_due` on due instalments.
+- [ ] Tests: AC-F06-01, AC-F06-02, AC-F03-05, AC-F03-02 instalment part.
+
+**Done when:** approving a linked stage makes its instalment due with the
+right due date.
+
+### S17 · Payments and additional-work charges
+
+Covers PAY-008–012, PAY-015, PAY-017 (Could, only if time), RVA-009.
+
+- [ ] `payments` table: record (owner and admin), amount ≤ unpaid balance,
+      date not in the future, method, reference, proof image; early payment
+      label.
+- [ ] Void with reason; voided rows stay visible, struck through.
+- [ ] Payment summary on the project page and in the tracker (*Dibayar*,
+      *Sisa* in the title block), with the records-only notice on every
+      payment screen.
+- [ ] Charging additional work creates a due instalment of kind additional
+      work outside the plan check; cancelling it waives the pin.
+- [ ] Tests: AC-F06-03 to AC-F06-05, AC-F05-03.
+
+**Done when:** J4 passes.
+
+### S18 · Site progress
+
+Covers SIT-001–003, SIT-006, SIT-008, SIT-004/005/007 (Should).
+
+- [ ] Extend stage updates for construction stages: happened-on date (not in
+      the future), 1–10 photos.
+- [ ] Mobile composer: photos upload one by one with progress and *Coba
+      lagi*, the note is never lost.
+- [ ] Tracker *Kabar lapangan* grouped by construction stage, newest first,
+      full-screen photos with alt text from the note.
+- [ ] Edit with history (*Diubah*) and hide with reason (Should); latest
+      update date per stage (Should).
+- [ ] Share button `site_update`.
+- [ ] Tests: AC-F08-01 (server part), AC-F08-02, AC-F08-03.
+
+**Done when:** J5 steps 1–3 pass on a phone.
+
+### S19 · Cost estimate (Should)
+
+Covers CST-001–006, D-014. CST-007 (CSV import) is Could.
+
+- [ ] `cost_items` table, editor with the CST-002 categories, totals and
+      variance with text.
+- [ ] Cost visibility setting, default *Estimasi saja*.
+- [ ] Tracker *Biaya* section that never sends hidden values in props.
+- [ ] Tests: AC-F07-01, AC-F07-02.
+
+**Done when:** J5 step 2 shows estimate next to actual when visibility
+allows.
+
+---
+
+## M5 · Insight and showcase
+
+Exit: J6 completed in under 5 minutes by someone outside the team.
+
+### S20 · Studio dashboard
+
+Covers DSH-001–008, RVA-012, SIT-007 dashboard flag.
+
+- [ ] *Perlu tindakan* list with the DSH-001 item types (pins count as new
+      until a member opens them), 10 items then *Lihat semua*.
+- [ ] One row of counts, each linking to its filtered list (Should).
+- [ ] Active projects with reef meters, late first; 20 latest events.
+- [ ] Money totals for owners and admins only (Should); empty state.
+- [ ] Tests: AC-F11-01 to AC-F11-03, query count (NFR-PERF-006).
+
+**Done when:** the starter dashboard is fully replaced and J6 step 4 works.
+
+### S21 · Verified track record (Should)
+
+Covers REP-001–010, D-009, D-010.
+
+- [ ] Owner-only publish toggle, headline, per-project public title and
+      cover image.
+- [ ] `/studio/{slug}` with computed metrics, sample sizes, *Belum cukup
+      data* under 3 projects, method sentences, *Studio contoh* label, Open
+      Graph tags.
+- [ ] Tests: AC-F12-01 to AC-F12-04.
+
+**Done when:** J6 step 6 works and no personal data appears in the page or
+props.
+
+### S22 · Public pages
+
+Covers PUB-001–010 (landing already built in e65c7ed).
+
+- [ ] Full privacy notice at `/privasi` (NFR-PRIV-001), linked from the
+      footer, registration, tracker entry and every personal-data form.
+- [ ] Landing: *Lacak proyek* action, every figure cited, footer
+      competition and fiction note, WebGL fallback for the demo.
+- [ ] *Coba demo* panel on landing and login, shown only in demo mode.
+- [ ] Titles, descriptions and Open Graph images on public pages (Should).
+- [ ] Tests: AC-F14-02, AC-F14-03; AC-F14-01 as a recorded manual check.
+
+**Done when:** a visitor can go from landing to tracker or registration and
+read how data is used.
+
+### S23 · Demo content and judge access
+
+Covers DEM-001–010, D-022, NFR-OPS-005.
+
+- [ ] Demo mode config flag.
+- [ ] Fixed seeders: *Studio Ruang Lapang* with owner, admin and member, a
+      second studio, projects (a)–(h), the demo house GLB with two or more
+      versions and pins with saved views (v2 made with Claude through the
+      Blender MCP from `demo-house.blend`, reviewed before export to
+      `public/models`), realistic history, a published
+      profile with three or more completed projects. Fictional data only
+      (`.ai/rules/seeders.md`).
+- [ ] Reset command that re-seeds only demo studios and refuses outside demo
+      mode.
+- [ ] Demo accounts cannot change password or email or delete the studio:
+      `Akun demo tidak bisa diubah.`
+- [ ] Credentials and codes in the *Coba demo* panel.
+- [ ] Tests: AC-F15-01 to AC-F15-03.
+
+**Done when:** a fresh seed shows every state in both the studio view and
+the tracker.
+
+---
+
+## M6 · Hardening and submission
+
+### S24 · Hardening, Shoulds and submission
+
+Covers the rest of 04, remaining Shoulds, 05 §5.
+
+- [ ] NFR audit: Lighthouse on the tracker (NFR-PERF-001), 3D timing,
+      keyboard and screen-reader pass, 200% zoom, contrast, WhatsApp in-app
+      browser, reduced motion.
+- [ ] Remaining Shoulds in priority order, for example DRV-029 version
+      compare, WSP-009 role explanations, TRK-016 only if Coulds are reached.
+- [ ] Indonesian error pages and logs without personal data (NFR-OPS-003).
+- [ ] First VPS deploy over HTTPS (NFR-OPS-001): server setup, private
+      uploads folder outside the web root, queue and scheduler, demo seed;
+      daily backup cron (NFR-OPS-002); full test suite before every deploy
+      (NFR-OPS-004). Then re-run J2 and J6 on the hosted app from a real
+      phone.
+- [ ] Code walkthrough per milestone so every member can explain the code.
+- [ ] Demo video following J6; tick the competition checklist in
+      [05 §5](prd/05-release-plan.md#5-competition-checklist) and update the
+      PRD statuses to `Built` or `Verified`.
+
+**Done when:** every item in the competition checklist is ticked.
