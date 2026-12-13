@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PrivateFileController;
+use App\Http\Controllers\ProjectChangeController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\StageTemplateController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Middleware\EnsureTeamMembership;
@@ -18,6 +20,23 @@ Route::prefix('{current_team}')
     ->middleware(['auth', 'verified', EnsureTeamMembership::class])
     ->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+        Route::scopeBindings()->group(function () {
+            Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');
+            Route::get('projects/create', [ProjectController::class, 'create'])->name('projects.create');
+            Route::post('projects', [ProjectController::class, 'store'])->name('projects.store');
+            Route::get('projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
+            Route::patch('projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+
+            Route::controller(ProjectChangeController::class)->group(function () {
+                Route::patch('projects/{project}/target-date', 'targetDate')->name('projects.target-date');
+                Route::patch('projects/{project}/value', 'value')->name('projects.value');
+                Route::post('projects/{project}/hold', 'hold')->name('projects.hold');
+                Route::delete('projects/{project}/hold', 'resume')->name('projects.resume');
+                Route::post('projects/{project}/cancel', 'cancel')->name('projects.cancel');
+                Route::post('projects/{project}/code', 'rotateCode')->name('projects.rotate-code');
+            });
+        });
 
         Route::scopeBindings()->controller(StageTemplateController::class)->group(function () {
             Route::get('templates', 'index')->name('templates.index');

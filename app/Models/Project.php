@@ -5,9 +5,11 @@ namespace App\Models;
 use App\Enums\CostVisibility;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
+use App\Enums\StageStatus;
 use App\Support\Wib;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,6 +39,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Team $team
  * @property-read Client $client
+ * @property-read int|null $stages_count
+ * @property-read int|null $completed_stages_count
  */
 #[Fillable([
     'team_id', 'client_id', 'code', 'title', 'type', 'address', 'city', 'value',
@@ -90,6 +94,62 @@ class Project extends Model
     }
 
     /**
+     * Completed and total stages for the reef meter (PRJ-007, D-003). Uses
+     * the `stages_count` and `completed_stages_count` aggregates when loaded.
+     *
+     * @return array{done: int, total: int}
+     */
+    public function progress(): array
+    {
+        return [
+            'done' => (int) ($this->completed_stages_count ?? $this->stages()->where('status', StageStatus::Completed)->count()),
+            'total' => (int) ($this->stages_count ?? $this->stages()->count()),
+        ];
+    }
+
+    /**
+     * The project list filters (PRJ-014): all, active, late, on_hold,
+     * completed or cancelled. Late matches isLate() (D-026).
+     *
+     * @param  Builder<Project>  $query
+     */
+    public function scopeListFilter(Builder $query, string $filter): void
+    {
+        match ($filter) {
+            'active' => $query->where('status', ProjectStatus::Active),
+            'late' => $query->whereIn('status', [ProjectStatus::Active, ProjectStatus::OnHold])
+                ->whereDate('target_date', '<', Wib::today()->toDateString()),
+            'on_hold' => $query->where('status', ProjectStatus::OnHold),
+            'completed' => $query->where('status', ProjectStatus::Completed),
+            'cancelled' => $query->where('status', ProjectStatus::Cancelled),
+            default => null,
+        };
+    }
+
+    /**
+     * Search by title, code or client name, ignoring case (PRJ-014).
+     *
+     * @param  Builder<Project>  $query
+     */
+    public function scopeSearch(Builder $query, string $search): void
+    {
+        $term = '%'.mb_strtolower($search).'%';
+
+        $query->where(fn (Builder $inner) => $inner
+            ->whereRaw('LOWER(title) LIKE ?', [$term])
+            ->orWhereRaw('LOWER(code) LIKE ?', [$term])
+            ->orWhereHas('client', fn (Builder $client) => $client->whereRaw('LOWER(name) LIKE ?', [$term])));
+    }
+
+    /**
+     * Neither completed nor cancelled, so the studio can still change it.
+     */
+    public function isOpen(): bool
+    {
+        return ! $this->status->isTerminal();
+    }
+
+    /**
      * @return BelongsTo<Team, $this>
      */
     public function team(): BelongsTo
@@ -103,6 +163,16 @@ class Project extends Model
     public function client(): BelongsTo
     {
         return $this->belongsTo(Client::class);
+    }
+
+    /**
+     * The project's stages in order.
+     *
+     * @return HasMany<Stage, $this>
+     */
+    public function stages(): HasMany
+    {
+        return $this->hasMany(Stage::class)->orderBy('position');
     }
 
     /**

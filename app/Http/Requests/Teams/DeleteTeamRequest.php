@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Teams;
 
+use App\Enums\ProjectStatus;
 use App\Models\Team;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -42,6 +43,16 @@ class DeleteTeamRequest extends FormRequest
             function (Validator $validator): void {
                 if ($this->input('name') !== $this->team()->name) {
                     $validator->errors()->add('name', __('The team name does not match.'));
+
+                    return;
+                }
+
+                $hasOpenProjects = $this->team()->projects()
+                    ->whereIn('status', [ProjectStatus::Active, ProjectStatus::OnHold])
+                    ->exists();
+
+                if ($hasOpenProjects) {
+                    $validator->errors()->add('name', 'Studio ini masih punya proyek yang berjalan atau ditunda. Selesaikan atau batalkan proyeknya dulu.');
                 }
             },
         ];
