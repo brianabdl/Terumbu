@@ -46,7 +46,7 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | Step | Title | Milestone | Depends on | Status | Started | Finished | By | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | S01 | Locale, formats and shared UI pieces | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | a1c84b1; D-025 proposed |
-| S02 | Private uploads and image handling | M1 | — | Todo | | | | |
+| S02 | Private uploads and image handling | M1 | — | In progress | 2026-12-13 | | Claude | |
 | S03 | Studio permissions and hidden personal team | M1 | — | Todo | | | | |
 | S04 | Studio workspace and app shell | M1 | S01, S02, S03 | Todo | | | | |
 | S05 | Activity history core | M1 | S01 | Todo | | | | |
