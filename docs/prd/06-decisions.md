@@ -39,6 +39,7 @@ decision means adding a new one that supersedes it, not editing history.
 | D-022 | Demo data is reset manually with one command that re-seeds only the demo studios; no scheduled reset. The team runs it before judging and before recording the video. Resolves OQ-003. | Simplest; no risk of data vanishing while a judge is mid-session. | F15 | Accepted |
 | D-023 | UI voice: never "kamu"; phrase without a pronoun where possible, "Anda" when a sentence needs one. Studio sidebar: Beranda · Proyek · Template · Tim · Studio. Instalments are called *termin*. DESIGN.md updated to match. Resolves OQ-006. | One vocabulary across design, PRD and UI; polite for older clients; *termin* is the standard construction-contract term. | DESIGN.md, all features | Accepted |
 | D-024 | One client per project stays for the MVP (D-016); a second client contact is revisited after the user interviews. Defers OQ-005. | Avoids identity and approval rules nobody has validated yet. | F02, F09 | Accepted |
+| D-025 | Money is written `Rp125.000.000`, with no space after `Rp`, everywhere (UI, WhatsApp messages, history). DESIGN.md §4 updated to match. | Follows the Indonesian spelling guide (EYD) and NFR-L10N-002; one format on server and browser. | DESIGN.md, NFR-L10N-002 | Proposed |
 
 ## 2. Open questions
 

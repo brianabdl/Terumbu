@@ -88,7 +88,7 @@ not from a second display face.
 
 Project codes such as `TRB-7K2M` use Small 600 with 0.08em tracking and
 tabular figures. Amounts use tabular figures and the Indonesian format
-`Rp 1.250.000`.
+`Rp1.250.000` (no space, as in NFR-L10N-002 and D-025).
 
 Rules: sentence case everywhere; no all-caps labels; no eyebrows above
 headings; no single highlighted word in a headline; body lines under 70

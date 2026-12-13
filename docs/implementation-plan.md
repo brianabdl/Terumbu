@@ -45,7 +45,7 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 
 | Step | Title | Milestone | Depends on | Status | Started | Finished | By | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| S01 | Locale, formats and shared UI pieces | M1 | — | In progress | 2026-12-13 | | Claude | |
+| S01 | Locale, formats and shared UI pieces | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | a1c84b1; D-025 proposed |
 | S02 | Private uploads and image handling | M1 | — | Todo | | | | |
 | S03 | Studio permissions and hidden personal team | M1 | — | Todo | | | | |
 | S04 | Studio workspace and app shell | M1 | S01, S02, S03 | Todo | | | | |
@@ -135,20 +135,26 @@ Exit: J1 and J2 steps 1–2 pass; AC-F01–F03 and AC-F13-01/02 are tested.
 
 Covers NFR-L10N-001–004, D-013.
 
-- [ ] Keep `app.timezone` at UTC; add one helper for "today in WIB" and show
+- [x] Keep `app.timezone` at UTC; add one helper for "today in WIB" and show
       every time in `Asia/Jakarta`.
-- [ ] Set the locale to `id` (`APP_LOCALE`, faker `id_ID` for factories),
+- [x] Set the locale to `id` (`APP_LOCALE`, faker `id_ID` for factories),
       publish the lang files and write `lang/id/validation.php` (and the
       auth and password strings) in Indonesian, checking existing auth tests
       stay green (NFR-SEC-010).
-- [ ] WhatsApp number normaliser (`08…`, `628…`, `+628…` → E.164) as a
+- [x] WhatsApp number normaliser (`08…`, `628…`, `+628…` → E.164) as a
       validation rule plus a cast, and a masking helper
       (`+62 812-••••-7890`, NFR-PRIV-005).
-- [ ] Rupiah and date formatters on both sides: PHP for messages and
+- [x] Rupiah and date formatters on both sides: PHP for messages and
       WhatsApp text, TypeScript for the UI (`Rp125.000.000`, `13 Des 2026`,
       `14.05 WIB`), with tabular figures.
-- [ ] Unit tests for the normaliser, the formatters and the WIB "today"
+- [x] Unit tests for the normaliser, the formatters and the WIB "today"
       helper around midnight UTC.
+
+Built in `app/Support` (`Wib`, `Rupiah`, `WhatsApp`), `app/Rules/ValidWhatsAppNumber`,
+`app/Casts/WhatsAppNumber`, `lang/id` and `resources/js/lib/format.ts`
+(tests run with `npm test`). Tabular figures are applied with the
+`tabular-nums` class wherever amounts and codes are shown. Money format
+recorded as D-025.
 
 **Done when:** the unit tests pass and the formatters are used nowhere
 inconsistently (one helper per format on each side).
