@@ -40,6 +40,7 @@ decision means adding a new one that supersedes it, not editing history.
 | D-023 | UI voice: never "kamu"; phrase without a pronoun where possible, "Anda" when a sentence needs one. Studio sidebar: Beranda · Proyek · Template · Tim · Studio. Instalments are called *termin*. DESIGN.md updated to match. Resolves OQ-006. | One vocabulary across design, PRD and UI; polite for older clients; *termin* is the standard construction-contract term. | DESIGN.md, all features | Accepted |
 | D-024 | One client per project stays for the MVP (D-016); a second client contact is revisited after the user interviews. Defers OQ-005. | Avoids identity and approval rules nobody has validated yet. | F02, F09 | Accepted |
 | D-025 | Money is written `Rp125.000.000`, with no space after `Rp`, everywhere (UI, WhatsApp messages, history). DESIGN.md §4 updated to match. | Follows the Indonesian spelling guide (EYD) and NFR-L10N-002; one format on server and browser. | DESIGN.md, NFR-L10N-002 | Proposed |
+| D-026 | An on-hold project still counts as late once its target date passes; only completed and cancelled projects are never late. Resolves OQ-008. | Putting a project on hold must not hide that it is behind schedule, so the record and the on-time rate stay honest (F02 §4). | 02 §4, F02, F11, F12 | Accepted |
 
 ## 2. Open questions
 
@@ -52,4 +53,4 @@ decision means adding a new one that supersedes it, not editing history.
 | OQ-005 | Should a project allow a second client contact (spouse, family member) with their own number, and can both approve? | Common in house projects; affects identity and approval rules. Deferred by D-024. | Team, validate in interviews | After MVP |
 | OQ-006 | ~~DESIGN.md terms from another domain~~ | Resolved by D-023. | — | — |
 | OQ-007 | Who runs the user interviews and survey (00 §9), and when? | Evidence gap noted in OVERVIEW §4; judges may ask. | Team | Before final |
-| OQ-008 | Is an on-hold project flagged late? 02 §4 and PRJ-008 say late needs status active; F02 §4 says the lateness flag keeps running while on hold. | Decides the *Terlambat* badge, the dashboard count and the on-time rate. The code follows 02 §4 (not late while on hold) until settled. | Team | Before S07 |
+| OQ-008 | ~~On-hold lateness~~ | Resolved by D-026. | — | — |

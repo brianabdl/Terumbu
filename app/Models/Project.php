@@ -80,11 +80,12 @@ class Project extends Model
     }
 
     /**
-     * Active and past its target date in WIB (PRJ-008).
+     * Active or on hold, and past its target date in WIB (PRJ-008, D-026).
+     * Putting a project on hold does not hide that it is behind.
      */
     public function isLate(): bool
     {
-        return $this->status === ProjectStatus::Active
+        return in_array($this->status, [ProjectStatus::Active, ProjectStatus::OnHold], true)
             && $this->target_date->lt(Wib::today());
     }
 

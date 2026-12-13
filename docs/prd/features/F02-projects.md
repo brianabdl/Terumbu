@@ -36,7 +36,7 @@ calculated, never typed in.
 | PRJ-005 | Target date must be on or after the start date; value must be a whole number from Rp1.000.000 to Rp100.000.000.000. | Must |
 | PRJ-006 | When the studio enters a new client's data, it must tick a confirmation that the client agreed to be registered (NFR-PRIV-002). | Must |
 | PRJ-007 | Project progress must be calculated as completed stages ÷ all stages and shown with the reef meter (02 §4, D-003). | Must |
-| PRJ-008 | A project must be flagged late (*Terlambat*) when it is active and today is past the target date. | Must |
+| PRJ-008 | A project must be flagged late (*Terlambat*) when it is active or on hold and today is past the target date (D-026). | Must |
 | PRJ-009 | Owners and admins must be able to put an active project on hold with a reason and resume it; while on hold, no stage can start, and the tracker shows *Ditunda* with the reason. | Must |
 | PRJ-010 | Only owners must be able to cancel an active or on-hold project with a required reason; cancelled projects become read-only. | Must |
 | PRJ-011 | A project must become `completed` automatically when its last stage is completed; it records the completion date. | Must |

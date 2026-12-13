@@ -22,10 +22,18 @@ test('is late from the day after its target date in WIB (PRJ-008)', function (st
     'first minute of the next day in WIB' => ['2027-01-10 17:00:00', true],
 ]);
 
-test('is never late once completed or on hold', function (ProjectStatus $status) {
+test('stays late while on hold (D-026)', function () {
+    $this->travelTo(CarbonImmutable::parse('2027-02-01'));
+
+    $project = Project::factory()->make(['target_date' => '2027-01-10', 'status' => ProjectStatus::OnHold]);
+
+    expect($project->isLate())->toBeTrue();
+});
+
+test('is never late once completed or cancelled', function (ProjectStatus $status) {
     $this->travelTo(CarbonImmutable::parse('2027-02-01'));
 
     $project = Project::factory()->make(['target_date' => '2027-01-10', 'status' => $status]);
 
     expect($project->isLate())->toBeFalse();
-})->with([ProjectStatus::Completed, ProjectStatus::Cancelled, ProjectStatus::OnHold]);
+})->with([ProjectStatus::Completed, ProjectStatus::Cancelled]);

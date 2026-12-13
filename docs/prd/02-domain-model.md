@@ -188,7 +188,7 @@ non-voided payments.
 | Value | Definition |
 | --- | --- |
 | Project progress | Completed stages ÷ all stages, shown as the reef meter `4 dari 7 tahap` (DESIGN.md §6). Equal weight per stage (D-003). |
-| Project late | Status `active` and today (WIB) > target date. |
+| Project late | Status `active` or `on_hold` and today (WIB) > target date (D-026). |
 | Stage overdue | Status not `completed`, has a due date, and today > due date. |
 | Rounds used | Published versions of the stage with `counts as round = true`. |
 | Rounds left | max(0, allowance − rounds used). |

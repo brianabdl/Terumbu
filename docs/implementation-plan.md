@@ -260,8 +260,8 @@ history belongs to.
 - [x] Tests: AC-F13-01, client visibility at the data level (AC-F13-02's
       props check comes with the tracker in S10), append-only.
 
-Open question OQ-008 (is an on-hold project late?) is logged; the code
-follows 02 §4 until it is settled.
+OQ-008 (is an on-hold project late?) was settled as D-026: yes, it stays
+late once past its target date.
 
 **Done when:** later steps can record and show events with one call each.
 Event types are added by the step that introduces them.
