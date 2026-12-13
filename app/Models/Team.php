@@ -103,6 +103,16 @@ class Team extends Model
     }
 
     /**
+     * The studio's stage templates.
+     *
+     * @return HasMany<StageTemplate, $this>
+     */
+    public function stageTemplates(): HasMany
+    {
+        return $this->hasMany(StageTemplate::class);
+    }
+
+    /**
      * The studio's clients.
      *
      * @return HasMany<Client, $this>

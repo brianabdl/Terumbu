@@ -71,3 +71,19 @@ export type StudioDetails = {
     whatsappNumber: string | null;
     logoUrl: string | null;
 };
+
+export type StageKindValue = 'design' | 'construction' | 'other';
+
+export type TemplateSummary = {
+    id: number;
+    name: string;
+    stageCount: number;
+    isArchived: boolean;
+};
+
+export type TemplateStageInput = {
+    name: string;
+    kind: StageKindValue;
+    requires_approval: boolean;
+    revision_allowance: number | null;
+};

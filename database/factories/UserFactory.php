@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Actions\Templates\CreateDefaultTemplate;
 use App\Enums\TeamRole;
 use App\Models\Team;
 use App\Models\User;
@@ -57,7 +58,8 @@ class UserFactory extends Factory
     }
 
     /**
-     * Give the user a studio they own and make it their current team.
+     * Give the user a studio they own, set up like a newly created one with
+     * its default template, and make it their current team.
      *
      * @param  array<string, mixed>  $attributes
      */
@@ -69,6 +71,8 @@ class UserFactory extends Factory
             $studio->members()->attach($user, [
                 'role' => TeamRole::Owner->value,
             ]);
+
+            app(CreateDefaultTemplate::class)->handle($studio);
 
             $user->switchTeam($studio);
         });
