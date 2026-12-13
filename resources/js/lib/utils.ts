@@ -3,9 +3,15 @@ import { clsx } from 'clsx';
 import type { ClassValue } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 
-/** Knows the design-system text sizes, so `text-small` is not mistaken for a color. */
+/**
+ * Knows the design-system text sizes, so `text-small` is not mistaken for a
+ * color, and the radius tokens, so `rounded-control` replaces `rounded-md`.
+ */
 const twMerge = extendTailwindMerge({
     extend: {
+        theme: {
+            radius: ['control', 'panel', 'sheet'],
+        },
         classGroups: {
             'font-size': [
                 {

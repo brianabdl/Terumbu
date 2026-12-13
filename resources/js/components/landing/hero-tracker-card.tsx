@@ -11,7 +11,7 @@ const totalStages = 7;
  * reef meter fills one stage, the page's single orchestrated moment
  * (DESIGN.md section 7).
  */
-export default function HeroTrackerCard() {
+export default function HeroTrackerCard({ className }: { className?: string }) {
     const [stagesDone, setStagesDone] = useState(3);
 
     useEffect(() => {
@@ -21,7 +21,12 @@ export default function HeroTrackerCard() {
     }, []);
 
     return (
-        <figure className="w-full max-w-92 rounded-sheet bg-white p-5 text-ink">
+        <figure
+            className={cn(
+                'w-full max-w-92 rounded-sheet bg-white p-5 text-ink',
+                className,
+            )}
+        >
             <figcaption className="sr-only">
                 Contoh halaman proyek yang dibuka klien dari tautan WhatsApp.
             </figcaption>

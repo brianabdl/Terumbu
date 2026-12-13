@@ -1,44 +1,57 @@
-import { Link, usePage } from '@inertiajs/react';
-import AppLogoIcon from '@/components/app-logo-icon';
+import { Link } from '@inertiajs/react';
+import HeroTrackerCard from '@/components/landing/hero-tracker-card';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
 
+/**
+ * Sign-in and sign-up frame: the form on white paper, and on wide screens a
+ * deep-sea sheet with the drafting grid showing what the studio's clients
+ * see, the tracker whose reef meter grows one stage once the page loads.
+ */
 export default function AuthSplitLayout({
     children,
     title,
     description,
 }: AuthLayoutProps) {
-    const { name } = usePage().props;
-
     return (
-        <div className="relative grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0">
-            <div className="relative hidden h-full flex-col bg-muted p-10 text-white lg:flex dark:border-r">
-                <div className="absolute inset-0 bg-zinc-900" />
+        <div className="grid min-h-svh bg-white font-sans text-body text-ink antialiased lg:grid-cols-2">
+            <div className="flex flex-col px-5 py-5 sm:px-8 lg:px-12">
                 <Link
                     href={home()}
-                    className="relative z-20 flex items-center text-lg font-medium"
+                    className="flex w-fit items-center gap-2.5 rounded-control focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
                 >
-                    <AppLogoIcon className="mr-2 size-8" />
-                    {name}
+                    <img
+                        src="/brand/terumbu-icon.svg"
+                        alt=""
+                        className="size-8"
+                    />
+                    <span className="text-subheading font-bold tracking-tight">
+                        terumbu
+                    </span>
                 </Link>
+
+                <main className="mx-auto flex w-full max-w-100 flex-1 flex-col justify-center py-12">
+                    <h1 className="text-title font-bold">{title}</h1>
+                    {description && (
+                        <p className="mt-3 text-ink-muted">{description}</p>
+                    )}
+                    <div className="mt-8">{children}</div>
+                </main>
             </div>
-            <div className="w-full lg:p-8">
-                <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
-                    <Link
-                        href={home()}
-                        className="relative z-20 flex items-center justify-center lg:hidden"
-                    >
-                        <AppLogoIcon className="h-10 sm:h-12" />
-                    </Link>
-                    <div className="flex flex-col items-start gap-2 text-left sm:items-center sm:text-center">
-                        <h1 className="text-xl font-medium">{title}</h1>
-                        <p className="text-sm text-balance text-muted-foreground">
-                            {description}
-                        </p>
-                    </div>
-                    {children}
+
+            <aside className="hidden flex-col justify-center rounded-sheet bg-ink bg-drafting-grid px-12 py-12 text-white lg:m-3 lg:flex xl:px-16">
+                <div className="mx-auto w-full max-w-92">
+                    <h2 className="text-heading font-bold">
+                        Klien melihat proyeknya sendiri
+                    </h2>
+                    <p className="mt-3 text-white/75">
+                        Setiap proyek punya satu tautan. Klien membukanya dari
+                        WhatsApp untuk melihat tahap, meninjau desain dan
+                        memberi persetujuan, tanpa membuat akun.
+                    </p>
+                    <HeroTrackerCard className="mt-10" />
                 </div>
-            </div>
+            </aside>
         </div>
     );
 }
