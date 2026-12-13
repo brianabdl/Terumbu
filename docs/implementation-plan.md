@@ -48,8 +48,8 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | S01 | Locale, formats and shared UI pieces | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | a1c84b1; D-025 proposed |
 | S02 | Private uploads and image handling | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | c82b6e0 |
 | S03 | Studio permissions and hidden personal team | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | 7cc9e58; route blocking moved to S04 |
-| S04 | Studio workspace and app shell | M1 | S01, S02, S03 | In progress | 2026-12-13 | | Claude | |
-| S05 | Activity history core | M1 | S01 | Todo | | | | |
+| S04 | Studio workspace and app shell | M1 | S01, S02, S03 | Done | 2026-12-13 | 2026-12-13 | Claude | cb8dee3; template hook moved to S06 |
+| S05 | Activity history core | M1 | S01 | In progress | 2026-12-13 | | Claude | |
 | S06 | Stage templates | M1 | S04 | Todo | | | | |
 | S07 | Clients and projects | M1 | S05, S06 | Todo | | | | |
 | S08 | Project stages, gating and approvals | M1 | S07 | Todo | | | | |
@@ -206,24 +206,33 @@ Covers 03 (permission matrix), D-001, D-020, WSP-007, WSP-011.
 
 ### S04 · Studio workspace and app shell
 
-Covers F01 (WSP-001–006, WSP-008, WSP-010 hook), DESIGN.md §7.
+Covers F01 (WSP-001–006, WSP-008, WSP-009), DESIGN.md §7.
 
-- [ ] Migration: studio category, city, WhatsApp number and logo on `teams`.
-- [ ] *Buat studio* onboarding after registration for users with no studio
-      (or waiting for an invitation), with privacy link (NFR-PRIV-002).
-      Studio routes for a personal team redirect there (moved from S03).
-- [ ] Studio settings page (*Studio*): edit details and logo (≤ 2 MB,
-      initials fallback); owner and admin only.
-- [ ] App shell per DESIGN.md §7: sidebar on paper with *Beranda · Proyek ·
-      Template · Tim · Studio*, bottom tab bar (64 px) on phones, studio
-      switcher. Replace the starter dashboard shell.
-- [ ] Remove dark mode: the appearance settings page, its route, the
-      appearance middleware and dark styles.
-- [ ] Translate the starter's auth, settings and team pages to Indonesian
+- [x] Migration: studio category, city, WhatsApp number and logo on `teams`.
+- [x] *Buat studio* onboarding after registration for users with no studio,
+      listing invitations waiting for them. Studio routes for a personal
+      team redirect there (moved from S03); its settings pages return 404.
+      The privacy link on this form arrives with `/privasi` in S09.
+- [x] Studio page (*Studio*): edit details and logo (≤ 2 MB, initials
+      fallback); owner and admin edit, members read. Team page (*Tim*):
+      members, roles, invitations, with each role explained (WSP-009).
+- [x] App shell per DESIGN.md §7: sidebar on paper with the studio
+      switcher, *Beranda · Tim · Studio* (Proyek joins in S07, Template in
+      S06) and the user menu; a top bar and 64 px bottom tab bar on phones.
+      The starter's sidebar, header and breadcrumbs are removed.
+- [x] Remove dark mode: the appearance settings page, its route, the
+      appearance middleware and dark styles; shadcn primitives use the
+      Terumbu tokens, dialogs sit on ink at 40% without shadows.
+- [x] Translate the starter's auth, settings and team pages to Indonesian
       with the glossary terms (*studio*, *anggota tim*).
-- [ ] Creating a studio calls the default-template hook (filled in S06).
-- [ ] Tests: AC-F01-01 (without the template assertion until S06),
-      AC-F01-02, validation messages from F01 §6.
+- [ ] Creating a studio calls the default-template hook: moved to S06,
+      which owns templates, so no empty hook is added now.
+- [x] Tests: AC-F01-01 (without the template assertion until S06),
+      AC-F01-02, validation messages from F01 §6, logo upload and removal,
+      hidden personal team.
+
+Blocking studio deletion while it has active projects (F01 §4) moves to S07,
+when projects exist.
 
 **Done when:** J1 steps 1 and 3 work in the browser at 360 px and on desktop.
 
@@ -251,9 +260,10 @@ Covers STG-001–003, WSP-010.
 
 - [ ] `stage_templates` and `template_stages` tables (name, kind,
       requires approval, default revision allowance 0–10).
-- [ ] Default *Rumah tinggal* template on studio creation (STG-001).
+- [ ] Default *Rumah tinggal* template on studio creation (STG-001), called
+      from `CreateTeam` for studios only.
 - [ ] *Template* page: create, rename, reorder, duplicate, archive; owner and
-      admin only.
+      admin only. Add *Template* to the studio navigation.
 - [ ] Tests: AC-F01-01 template assertion, template permissions.
 
 **Done when:** J1 step 2 works.
@@ -274,6 +284,8 @@ D-016, D-018, events `project.*`.
       by status including late, search by title, client or code, pagination.
 - [ ] Project detail page skeleton in the PRJ-017 order; sections fill in
       later steps.
+- [ ] Refuse to delete a studio that still has active projects (F01 §4).
+- [ ] Add *Proyek* to the studio navigation.
 - [ ] Late flag, put on hold and resume (reason), cancel (owner only,
       reason, read-only after), target date and value changes with reason,
       rotate code (Should).
@@ -328,7 +340,7 @@ version), PUB-007.
 - [ ] Rate limit 5 failures per 10 minutes per IP and per code, one shared
       error message.
 - [ ] A first `/privasi` page so every entry form can link it (completed in
-      S22).
+      S22), and link it from the *Buat studio* form.
 - [ ] Tests: AC-F09-01 to AC-F09-04, rotation ends sessions, expired session
       message.
 
