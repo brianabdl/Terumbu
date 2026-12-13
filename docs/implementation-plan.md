@@ -50,7 +50,7 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | S03 | Studio permissions and hidden personal team | M1 | — | Done | 2026-12-13 | 2026-12-13 | Claude | 7cc9e58; route blocking moved to S04 |
 | S04 | Studio workspace and app shell | M1 | S01, S02, S03 | Done | 2026-12-13 | 2026-12-13 | Claude | cb8dee3; template hook moved to S06 |
 | S05 | Activity history core | M1 | S01 | Done | 2026-12-13 | 2026-12-13 | Claude | 5aa6440; timeline UI moved to S07 |
-| S06 | Stage templates | M1 | S04 | In progress | 2026-12-13 | | Claude | |
+| S06 | Stage templates | M1 | S04 | Done | 2026-12-13 | 2026-12-13 | Claude | 65a0b1a |
 | S07 | Clients and projects | M1 | S05, S06 | Todo | | | | |
 | S08 | Project stages, gating and approvals | M1 | S07 | Todo | | | | |
 | S09 | Tracker access and client sessions | M2 | S08 | Todo | | | | |
@@ -270,13 +270,18 @@ Event types are added by the step that introduces them.
 
 Covers STG-001–003, WSP-010.
 
-- [ ] `stage_templates` and `template_stages` tables (name, kind,
-      requires approval, default revision allowance 0–10).
-- [ ] Default *Rumah tinggal* template on studio creation (STG-001), called
-      from `CreateTeam` for studios only.
-- [ ] *Template* page: create, rename, reorder, duplicate, archive; owner and
-      admin only. Add *Template* to the studio navigation.
-- [ ] Tests: AC-F01-01 template assertion, template permissions.
+- [x] `stage_templates` and `template_stages` tables (name, kind,
+      requires approval, revision allowance 0–10 for design stages).
+- [x] Default *Rumah tinggal* template on studio creation (STG-001), called
+      from `CreateTeam` for studios only. STG-001 gives no allowance for
+      *Konsep desain*; it starts at 2 rounds, editable by the studio.
+- [x] *Template* page: create, rename, reorder, duplicate, archive and
+      restore; owner and admin manage, members read. At least one template
+      stays active so projects can always be created. *Template* is in the
+      studio navigation.
+- [x] Tests: AC-F01-01 template assertion, template permissions, studio
+      isolation, validation. STG-003 is proved in S07 (AC-F03-04), once
+      projects copy stages.
 
 **Done when:** J1 step 2 works.
 
