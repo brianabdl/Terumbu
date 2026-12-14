@@ -152,21 +152,21 @@ class DemoSeeder extends Seeder
 
         $design = $this->stage($project, 3);
         $this->at(50, fn () => app(ChangeStageStatus::class)->start($design, $dewi));
-        $v1 = $this->publishModel($design, $dewi, 40, null);
+        $v1 = $this->publishModel($design, $dewi, 40, null, 'house-cempaka-v1');
 
-        $pin1 = $this->pin($v1, $client, 38, 'Atap dibuat lebih landai, seperti rumah tetangga di foto.', ['0.2m 6.4m 0.5m', '0m 1m 0m'], '-30deg 62deg 72%');
-        $pin2 = $this->pin($v1, $client, 38, 'Kanopi carport dibuat lebih lebar supaya muat dua mobil.', ['5.2m 2.8m 0.4m', '0m 1m 0m'], '40deg 70deg 72%');
+        $pin1 = $this->pin($v1, $client, 38, 'Atap dibuat lebih landai, seperti rumah tetangga di foto.', ['0.20m 7.70m 1.80m', '0m 0.77m 0.64m'], '-30deg 62deg 72%');
+        $pin2 = $this->pin($v1, $client, 38, 'Kanopi carport dibuat lebih lebar supaya muat dua mobil.', ['6.20m 3.16m 0.40m', '0m 1m 0m'], '40deg 70deg 72%');
         $this->status($pin1, PinStatus::InProgress, $dewi, 37);
-        $this->message($pin1, $dewi, 37, 'Kemiringan kami turunkan dari 35 ke 25 derajat. Kami kirim di versi berikutnya.');
+        $this->message($pin1, $dewi, 37, 'Kemiringan kami turunkan dari 40 ke 25 derajat. Kami kirim di versi berikutnya.');
         $this->status($pin1, PinStatus::Done, $dewi, 33);
         $this->status($pin2, PinStatus::Declined, $dewi, 34, 'Lebar lahan di sisi kanan hanya cukup untuk satu mobil sesuai KDB.');
 
         $v2 = $this->publishModel($design, $dewi, 30, 'Atap dibuat lebih landai (25 derajat). Kanopi carport tetap, lihat alasan di revisi #2.');
 
-        $pin3 = $this->pin($v2, $client, 6, 'Jendela kamar atas diperlebar supaya lebih terang.', ['2.1m 4.2m -3.0m', '0m 0m -1m'], '-10deg 75deg 70%');
-        $pin4 = $this->pin($v2, $client, 6, 'Pintu depan memakai kayu yang lebih gelap.', ['0m 1.1m -2.9m', '0m 0m -1m'], '0deg 80deg 60%');
+        $pin3 = $this->pin($v2, $client, 6, 'Jendela kamar atas diperlebar supaya lebih terang.', ['0.40m 4.80m 2.74m', '0m 0m 1m'], '-10deg 75deg 70%');
+        $pin4 = $this->pin($v2, $client, 6, 'Pintu depan memakai kayu yang lebih gelap.', ['0m 1.20m 2.42m', '0m 0m 1m'], '0deg 80deg 60%');
         $pin5 = $this->pin($v2, $client, 5, 'Warna dinding luar dibuat lebih hangat, krem muda.', null, '-30deg 62deg 72%');
-        $pin6 = $this->pin($v2, $client, 5, 'Pohon di depan diganti yang tidak terlalu rimbun.', ['-5.6m 2.5m -4.0m', '0m 1m 0m'], '-45deg 70deg 80%');
+        $pin6 = $this->pin($v2, $client, 5, 'Pohon di depan diganti yang tidak terlalu rimbun.', ['-6.60m 3.00m 5.09m', '-0.35m 0.13m 0.93m'], '-45deg 70deg 80%');
         $this->status($pin4, PinStatus::InProgress, $dewi, 4);
         $this->message($pin4, $dewi, 4, 'Kami siapkan dua pilihan warna kayu. Mana yang lebih cocok, jati gelap atau walnut?');
         $this->message($pin4, $client, 4, 'Jati gelap saja, supaya sama dengan kusen.');
@@ -176,7 +176,7 @@ class DemoSeeder extends Seeder
 
         $this->at(2, fn () => app(PlacePin::class)->handle($v2, $dewi, [
             'note' => 'Cek ulang tinggi plafon teras sebelum gambar kerja.',
-            'point' => ['type' => 'model', 'position' => '0.5m 3.2m -3.4m', 'normal' => '0m -1m 0m'],
+            'point' => ['type' => 'model', 'position' => '0m 2.88m 2.75m', 'normal' => '0m -1m 0m'],
             'camera' => ['type' => 'model', 'orbit' => '0deg 85deg 50%', 'target' => 'auto auto auto', 'fov' => '30deg'],
         ]));
 
@@ -196,13 +196,13 @@ class DemoSeeder extends Seeder
         $this->at(74, fn () => app(ChangeStageStatus::class)->start($design, $dewi));
         $this->at(74, fn () => app(ChangeRevisionAllowance::class)->handle($design, 1, 'Renovasi kecil, disepakati satu putaran revisi di kontrak.', $sri));
         $v1 = $this->publishModel($design, $dewi, 60, null);
-        $pin = $this->pin($v1, $client, 58, 'Dapur dibuat terbuka ke ruang makan.', ['1.2m 1.5m 1.0m', '0m 0m 1m'], '120deg 70deg 70%');
+        $pin = $this->pin($v1, $client, 58, 'Dapur dibuat terbuka ke ruang makan.', ['-3.84m 1.50m 0m', '-1m 0m 0m'], '-90deg 75deg 70%');
         $this->status($pin, PinStatus::Done, $dewi, 52);
         $v2 = $this->publishModel($design, $dewi, 45, 'Dinding dapur dibongkar, dapur terbuka ke ruang makan.');
 
         $this->at(10, fn () => app(PlacePin::class)->handle($v2, $client, [
             'note' => 'Tambah satu kamar mandi di lantai atas.',
-            'point' => ['type' => 'model', 'position' => '-2.0m 4.5m 1.5m', 'normal' => '0m 1m 0m'],
+            'point' => ['type' => 'model', 'position' => '-2.00m 7.04m 1.50m', 'normal' => '0m 0.91m 0.42m'],
             'camera' => ['type' => 'model', 'orbit' => '-60deg 55deg 75%', 'target' => 'auto auto auto', 'fov' => '30deg'],
             'confirm_additional' => true,
         ]));
@@ -391,12 +391,15 @@ class DemoSeeder extends Seeder
         });
     }
 
-    private function publishModel(Stage $stage, User $member, int $daysAgo, ?string $note): DesignVersion
+    /**
+     * @param  string  $house  Demo house file name without extension, shared by `public/models` and `public/images/landing`.
+     */
+    private function publishModel(Stage $stage, User $member, int $daysAgo, ?string $note, string $house = 'house-cempaka'): DesignVersion
     {
         $draft = $this->at($daysAgo + 1, fn () => app(UploadDesignVersion::class)->handle($stage->load('project'), $member, [
             'kind' => 'model',
-            'model' => $this->copy(public_path('models/house-cempaka.glb'), 'rumah.glb', 'model/gltf-binary'),
-            'poster' => $this->copy(public_path('images/landing/house-cempaka.webp'), 'sampul.webp', 'image/webp'),
+            'model' => $this->copy(public_path("models/{$house}.glb"), 'rumah.glb', 'model/gltf-binary'),
+            'poster' => $this->copy(public_path("images/landing/{$house}.webp"), 'sampul.webp', 'image/webp'),
         ]));
 
         return $this->at($daysAgo, fn () => app(PublishDesignVersion::class)->handle($draft, $member, $note));

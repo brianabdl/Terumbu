@@ -27,7 +27,8 @@ test('a fresh seed has a project in every state, and each opens on both sides (A
     $project = fn (string $code) => Project::query()->where('code', $code)->sole();
 
     expect($project('TRB-DM2A')->activityEvents()->count())->toBe(1)
-        ->and($project('TRB-DM2B')->stages()->where('position', 3)->sole()->designVersions()->whereNotNull('number')->count())->toBe(2)
+        ->and($project('TRB-DM2B')->stages()->where('position', 3)->sole()->designVersions()->whereNotNull('number')->get()
+            ->map(fn (DesignVersion $version) => md5(Storage::disk('local')->get($version->model_path)))->unique()->count())->toBe(2)
         ->and(RevisionPin::query()->whereIn('stage_id', $project('TRB-DM2B')->stages()->pluck('id'))->pluck('status')->map->value->unique()->sort()->values()->all())
         ->toContain('open', 'in_progress', 'done', 'declined')
         ->and(RevisionPin::query()->where('additional_work_outcome', 'pending')->whereIn('stage_id', $project('TRB-DM2C')->stages()->pluck('id'))->count())->toBe(1)
