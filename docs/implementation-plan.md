@@ -667,12 +667,13 @@ Covers DSH-001–008, RVA-012, SIT-007 dashboard flag.
 
 Covers REP-001–010, D-009, D-010.
 
-- [ ] Owner-only publish toggle, headline, per-project public title and
-      cover image.
-- [ ] `/studio/{slug}` with computed metrics, sample sizes, *Belum cukup
-      data* under 3 projects, method sentences, *Studio contoh* label, Open
-      Graph tags.
-- [ ] Tests: AC-F12-01 to AC-F12-04.
+- [x] Owner-only publish toggle, headline, per-project public title and
+      cover image (*Rekam jejak*, linked from the Studio page). Publishing is
+      a studio-level setting, so it is not written to any project's history.
+- [x] `/studio/{slug}` with computed metrics, sample sizes, *Belum cukup
+      data* under 3 projects, method sentences, *Studio contoh* label (a new
+      `is_demo` flag that S23 sets), Open Graph tags rendered on the server.
+- [x] Tests: AC-F12-01 to AC-F12-04.
 
 **Done when:** J6 step 6 works and no personal data appears in the page or
 props.

@@ -36,6 +36,8 @@ use Illuminate\Support\Carbon;
  * @property CostVisibility $cost_visibility
  * @property Carbon|null $completed_at
  * @property Carbon|null $cancelled_at
+ * @property string|null $public_title
+ * @property string|null $public_cover_path
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Team $team
@@ -46,7 +48,7 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'team_id', 'client_id', 'code', 'title', 'type', 'address', 'city', 'value',
     'start_date', 'target_date', 'status', 'status_reason', 'cost_visibility',
-    'completed_at', 'cancelled_at',
+    'completed_at', 'cancelled_at', 'public_title', 'public_cover_path',
 ])]
 class Project extends Model
 {

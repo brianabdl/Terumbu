@@ -26,6 +26,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $city
  * @property string|null $whatsapp_number
  * @property string|null $logo_path
+ * @property Carbon|null $profile_published_at
+ * @property string|null $profile_headline
+ * @property bool $is_demo
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -33,7 +36,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, Membership> $memberships
  * @property-read Collection<int, User> $members
  */
-#[Fillable(['name', 'slug', 'is_personal', 'category', 'city', 'whatsapp_number', 'logo_path'])]
+#[Fillable(['name', 'slug', 'is_personal', 'category', 'city', 'whatsapp_number', 'logo_path', 'profile_published_at', 'profile_headline', 'is_demo'])]
 class Team extends Model
 {
     /** @use HasFactory<TeamFactory> */
@@ -149,6 +152,8 @@ class Team extends Model
     {
         return [
             'is_personal' => 'boolean',
+            'is_demo' => 'boolean',
+            'profile_published_at' => 'datetime',
             'category' => StudioCategory::class,
             'whatsapp_number' => WhatsAppNumber::class,
         ];

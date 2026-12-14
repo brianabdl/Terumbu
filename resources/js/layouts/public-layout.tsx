@@ -10,7 +10,13 @@ import { privacy } from '@/routes';
  */
 export default function PublicLayout({ children }: { children: ReactNode }) {
     // The footer lines up with the page column: the tracker is phone-wide.
-    const wide = usePage().component === 'privacy';
+    const component = usePage().component;
+    const width =
+        component === 'privacy'
+            ? 'max-w-2xl'
+            : component.startsWith('studio-')
+              ? 'max-w-5xl'
+              : 'max-w-[480px]';
 
     return (
         <div className="flex min-h-svh flex-col bg-paper text-body text-ink">
@@ -19,7 +25,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
             <footer
                 className={cn(
                     'mx-auto flex w-full flex-wrap items-center justify-between gap-3 px-5 py-8 text-small text-ink-muted',
-                    wide ? 'max-w-2xl' : 'max-w-[480px]',
+                    width,
                 )}
             >
                 <span className="flex items-center gap-2">

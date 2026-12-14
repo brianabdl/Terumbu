@@ -1,11 +1,13 @@
-import { Form, Head } from '@inertiajs/react';
+import { Form, Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import DeleteTeamModal from '@/components/delete-team-modal';
 import PageHeader from '@/components/page-header';
+import { edit as profileSettings } from '@/routes/profile-settings';
 import StudioFields from '@/components/studio-fields';
 import StudioMark from '@/components/studio-mark';
 import { Spinner } from '@/components/ui/spinner';
 import { reefButton } from '@/lib/reef-button';
+import { cn } from '@/lib/utils';
 import { update } from '@/routes/teams';
 import type { CategoryOption, StudioDetails, TeamPermissions } from '@/types';
 
@@ -92,6 +94,31 @@ export default function TeamEdit({ team, categories, permissions }: Props) {
                         </dd>
                     </div>
                 </dl>
+            )}
+
+            {permissions.canDeleteTeam && (
+                <section
+                    aria-labelledby="profile-heading"
+                    className="mt-16 max-w-2xl border-t border-line pt-8"
+                >
+                    <h2 id="profile-heading" className="text-heading font-bold">
+                        Rekam jejak publik
+                    </h2>
+                    <p className="mt-2 text-ink-muted">
+                        Halaman profil dengan angka yang dihitung dari proyek di
+                        Terumbu, untuk dibagikan ke calon klien. Tidak pernah
+                        memuat data klien.
+                    </p>
+                    <Link
+                        href={profileSettings({ current_team: team.slug })}
+                        className={cn(
+                            reefButton({ variant: 'outline' }),
+                            'mt-4',
+                        )}
+                    >
+                        Atur rekam jejak
+                    </Link>
+                </section>
             )}
 
             {permissions.canDeleteTeam && (

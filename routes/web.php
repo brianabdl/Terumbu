@@ -7,9 +7,11 @@ use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PaymentPlanController;
 use App\Http\Controllers\PinController;
 use App\Http\Controllers\PrivateFileController;
+use App\Http\Controllers\ProfileSettingsController;
 use App\Http\Controllers\ProjectChangeController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\ProjectShareController;
+use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\StageController;
 use App\Http\Controllers\StageTemplateController;
 use App\Http\Controllers\Teams\TeamInvitationController;
@@ -23,6 +25,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 Route::inertia('privasi', 'privacy')->name('privacy');
+Route::get('studio/{slug}', PublicProfileController::class)->name('studio.profile');
 
 Route::controller(TrackerController::class)->group(function () {
     Route::get('lacak', 'entry')->name('tracker.entry');
@@ -58,6 +61,10 @@ Route::prefix('{current_team}')
     ->middleware(['auth', 'verified', EnsureTeamMembership::class])
     ->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+        Route::get('profil', [ProfileSettingsController::class, 'edit'])->name('profile-settings.edit');
+        Route::patch('profil', [ProfileSettingsController::class, 'update'])->name('profile-settings.update');
+        Route::post('profil/projects/{project}', [ProfileSettingsController::class, 'project'])->scopeBindings()->name('profile-settings.project');
 
         Route::scopeBindings()->group(function () {
             Route::get('projects', [ProjectController::class, 'index'])->name('projects.index');

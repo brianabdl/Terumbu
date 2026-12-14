@@ -17,6 +17,8 @@ void createInertiaApp({
                 return null;
             case name.startsWith('tracker/'):
             case name === 'privacy':
+            case name === 'studio-profile':
+            case name === 'studio-missing':
                 return PublicLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
