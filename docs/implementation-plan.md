@@ -55,7 +55,7 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | S08 | Project stages, gating and approvals | M1 | S07 | Done | 2026-12-14 | 2026-12-14 | Claude | da731ad; AC-F03-03 moved to S10 |
 | S09 | Tracker access and client sessions | M2 | S08 | Done | 2026-12-14 | 2026-12-14 | Claude | 23043ea |
 | S10 | Tracker home and client approvals | M2 | S09 | Done | 2026-12-14 | 2026-12-14 | Claude | 032f8a2; AC-F09-05 test in S16 |
-| S11 | WhatsApp sharing | M2 | S10 | In progress | 2026-12-14 | | Claude | |
+| S11 | WhatsApp sharing | M2 | S10 | Done | 2026-12-14 | 2026-12-14 | Claude | 3aa3399 |
 | S12 | Design versions | M3 | S08, S02 | Todo | | | | |
 | S13 | Model and image viewer | M3 | S12 | Todo | | | | |
 | S14 | Revision pins and discussions | M3 | S13, S10 | Todo | | | | |
