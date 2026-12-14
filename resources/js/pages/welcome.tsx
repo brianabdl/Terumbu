@@ -18,7 +18,7 @@ import {
     useTransform,
 } from 'motion/react';
 import { useId, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import DemoPanel from '@/components/demo-panel';
 import HeroTrackerCard from '@/components/landing/hero-tracker-card';
 import {
@@ -273,6 +273,7 @@ export default function Welcome() {
                                     </Link>
                                     <a
                                         href="#demo"
+                                        onClick={scrollToSection}
                                         className={reefButton({
                                             variant: 'outline-inverse',
                                         })}
@@ -631,10 +632,35 @@ function NavAnchor({
     }
 
     return (
-        <a href={href} className={className}>
+        <a href={href} onClick={scrollToSection} className={className}>
             {children}
         </a>
     );
+}
+
+/**
+ * Glides to an in-page section instead of jumping, so the visitor sees the
+ * sections they pass. Falls back to an instant jump for reduced motion.
+ */
+function scrollToSection(event: MouseEvent<HTMLAnchorElement>): void {
+    const hash = event.currentTarget.hash;
+    const section = document.getElementById(hash.slice(1));
+
+    if (!section) {
+        return;
+    }
+
+    event.preventDefault();
+
+    const prefersReducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)',
+    ).matches;
+
+    section.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'start',
+    });
+    window.history.pushState(null, '', hash);
 }
 
 function TrackRecordCard() {
