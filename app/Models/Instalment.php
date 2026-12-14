@@ -8,6 +8,7 @@ use App\Support\Wib;
 use Carbon\CarbonImmutable;
 use Database\Factories\InstalmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -83,6 +84,20 @@ class Instalment extends Model
     public function dueDate(): ?CarbonImmutable
     {
         return $this->triggerDate()?->addDays($this->term_days);
+    }
+
+    /**
+     * Due or overdue and not paid in full: the trigger has been recorded as
+     * reached and valid payments fall short (02 §3.5). For lists and counts;
+     * single instalments use status().
+     *
+     * @param  Builder<Instalment>  $query
+     */
+    public function scopeUnpaidAndDue(Builder $query): void
+    {
+        $query->whereNull('cancelled_at')
+            ->whereNotNull('due_recorded_at')
+            ->whereRaw('amount > (select coalesce(sum(payments.amount), 0) from payments where payments.instalment_id = instalments.id and payments.voided_at is null)');
     }
 
     /**

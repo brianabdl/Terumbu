@@ -649,12 +649,17 @@ Exit: J6 completed in under 5 minutes by someone outside the team.
 
 Covers DSH-001–008, RVA-012, SIT-007 dashboard flag.
 
-- [ ] *Perlu tindakan* list with the DSH-001 item types (pins count as new
-      until a member opens them), 10 items then *Lihat semua*.
-- [ ] One row of counts, each linking to its filtered list (Should).
-- [ ] Active projects with reef meters, late first; 20 latest events.
-- [ ] Money totals for owners and admins only (Should); empty state.
-- [ ] Tests: AC-F11-01 to AC-F11-03, query count (NFR-PERF-006).
+- [x] *Perlu tindakan* list with the DSH-001 item types (pins count as new
+      until a member opens the stage's design page), 10 items then *Lihat
+      semua*.
+- [x] One row of counts, each linking to its filtered project list
+      (Should). Pins and instalments show their number and how many
+      projects the linked list holds, so the list and the count agree.
+- [x] Running projects with reef meters, late first; 20 latest events.
+- [x] Money totals for owners and admins only (Should); empty state.
+      Revision rounds used against allowed across running design stages
+      (RVA-012), and construction stages quiet for 7 days (SIT-007).
+- [x] Tests: AC-F11-01 to AC-F11-03, query count (NFR-PERF-006).
 
 **Done when:** the starter dashboard is fully replaced and J6 step 4 works.
 

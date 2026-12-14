@@ -39,6 +39,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $answered_in_version_id
  * @property bool $is_additional_work
  * @property string|null $additional_work_outcome
+ * @property Carbon|null $seen_at
  * @property Carbon $created_at
  * @property-read Stage $stage
  * @property-read DesignVersion $designVersion
@@ -47,7 +48,7 @@ use Illuminate\Support\Carbon;
 #[Fillable([
     'stage_id', 'design_version_id', 'number', 'author_type', 'client_id', 'user_id', 'author_name',
     'is_internal', 'point', 'camera', 'note', 'reference_photo_path', 'reference_thumbnail_path',
-    'status', 'decline_reason', 'answered_in_version_id', 'is_additional_work', 'additional_work_outcome',
+    'status', 'decline_reason', 'answered_in_version_id', 'is_additional_work', 'additional_work_outcome', 'seen_at',
 ])]
 class RevisionPin extends Model
 {
@@ -154,6 +155,7 @@ class RevisionPin extends Model
             'is_additional_work' => 'boolean',
             'point' => 'array',
             'camera' => 'array',
+            'seen_at' => 'datetime',
         ];
     }
 }

@@ -46,6 +46,9 @@ class DesignVersionController extends Controller
         $versions = $stage->designVersions()->with('images')->get();
         $inReview = $versions->firstWhere('status', DesignVersionStatus::InReview);
 
+        // A team member has now seen the client's pins here (DSH-001).
+        $stage->revisionPins()->where('is_internal', false)->whereNull('seen_at')->update(['seen_at' => now()]);
+
         return Inertia::render('projects/design', [
             'project' => ['id' => $project->id, 'code' => $project->code, 'title' => $project->title, 'status' => $project->status->value],
             'stage' => [

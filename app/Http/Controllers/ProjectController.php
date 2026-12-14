@@ -53,13 +53,25 @@ class ProjectController extends Controller
         'cancelled' => 'Dibatalkan',
     ];
 
+    /**
+     * Filters the dashboard counts link to (DSH-004). They are not shown as
+     * pills; the list names the one in use.
+     *
+     * @var array<string, string>
+     */
+    private const array LINKED_FILTERS = [
+        'design_review' => 'Desain menunggu klien',
+        'open_pins' => 'Ada revisi terbuka',
+        'unpaid' => 'Ada termin jatuh tempo',
+    ];
+
     public const int PER_PAGE = 24;
 
     public function index(Request $request, Team $currentTeam): Response
     {
         Gate::authorize('viewAny', [Project::class, $currentTeam]);
 
-        $filter = array_key_exists($request->string('status')->toString(), self::FILTERS)
+        $filter = array_key_exists($request->string('status')->toString(), [...self::FILTERS, ...self::LINKED_FILTERS])
             ? $request->string('status')->toString()
             : 'all';
         $search = trim($request->string('q')->toString());
@@ -76,11 +88,11 @@ class ProjectController extends Controller
             ->orderBy('id')
             ->paginate(self::PER_PAGE)
             ->withQueryString()
-            ->through(fn (Project $project) => $this->toCard($project));
+            ->through(fn (Project $project) => $project->toCard());
 
         return Inertia::render('projects/index', [
             'projects' => $projects,
-            'filters' => collect(self::FILTERS)->map(fn (string $label, string $key) => [
+            'filters' => collect(self::FILTERS + (isset(self::LINKED_FILTERS[$filter]) ? [$filter => self::LINKED_FILTERS[$filter]] : []))->map(fn (string $label, string $key) => [
                 'key' => $key,
                 'label' => $label,
                 'count' => $currentTeam->projects()->listFilter($key)->count(),
@@ -140,7 +152,7 @@ class ProjectController extends Controller
 
         return Inertia::render('projects/show', [
             'project' => [
-                ...$this->toCard($project),
+                ...$project->toCard(),
                 'address' => $project->address,
                 'value' => $project->value,
                 'startDate' => $project->start_date->toDateString(),
@@ -268,27 +280,5 @@ class ProjectController extends Controller
         }
 
         return ['number' => ltrim($project->client->whatsapp_number, '+'), 'messages' => $messages];
-    }
-
-    /**
-     * What a project card shows (DESIGN.md §8).
-     *
-     * @return array<string, mixed>
-     */
-    private function toCard(Project $project): array
-    {
-        return [
-            'id' => $project->id,
-            'code' => $project->code,
-            'title' => $project->title,
-            'type' => $project->type->value,
-            'typeLabel' => $project->type->label(),
-            'city' => $project->city,
-            'clientName' => $project->client->name,
-            'targetDate' => $project->target_date->toDateString(),
-            'status' => $project->status->value,
-            'isLate' => $project->isLate(),
-            'progress' => $project->progress(),
-        ];
     }
 }

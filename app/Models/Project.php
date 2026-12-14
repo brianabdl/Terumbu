@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CostVisibility;
+use App\Enums\PinStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
 use App\Enums\StageStatus;
@@ -130,7 +131,8 @@ class Project extends Model
 
     /**
      * The project list filters (PRJ-014): all, active, late, on_hold,
-     * completed or cancelled. Late matches isLate() (D-026).
+     * completed or cancelled, plus those the dashboard counts link to
+     * (DSH-004). Late matches isLate() (D-026).
      *
      * @param  Builder<Project>  $query
      */
@@ -143,6 +145,15 @@ class Project extends Model
             'on_hold' => $query->where('status', ProjectStatus::OnHold),
             'completed' => $query->where('status', ProjectStatus::Completed),
             'cancelled' => $query->where('status', ProjectStatus::Cancelled),
+            'design_review' => $query->where('status', ProjectStatus::Active)
+                ->whereHas('stages', fn (Builder $stages) => $stages
+                    ->where('status', StageStatus::AwaitingApproval)
+                    ->whereHas('inReviewVersion')),
+            'open_pins' => $query->whereIn('status', [ProjectStatus::Active, ProjectStatus::OnHold])
+                ->whereHas('stages.revisionPins', fn (Builder $pins) => $pins
+                    ->where('is_internal', false)
+                    ->whereIn('status', [PinStatus::Open, PinStatus::InProgress])),
+            'unpaid' => $query->whereHas('instalments', fn (Builder $instalments) => $instalments->unpaidAndDue()),
             default => null,
         };
     }
@@ -160,6 +171,28 @@ class Project extends Model
             ->whereRaw('LOWER(title) LIKE ?', [$term])
             ->orWhereRaw('LOWER(code) LIKE ?', [$term])
             ->orWhereHas('client', fn (Builder $client) => $client->whereRaw('LOWER(name) LIKE ?', [$term])));
+    }
+
+    /**
+     * What a project card shows (DESIGN.md §8). Expects the client loaded.
+     *
+     * @return array<string, mixed>
+     */
+    public function toCard(): array
+    {
+        return [
+            'id' => $this->id,
+            'code' => $this->code,
+            'title' => $this->title,
+            'type' => $this->type->value,
+            'typeLabel' => $this->type->label(),
+            'city' => $this->city,
+            'clientName' => $this->client->name,
+            'targetDate' => $this->target_date->toDateString(),
+            'status' => $this->status->value,
+            'isLate' => $this->isLate(),
+            'progress' => $this->progress(),
+        ];
     }
 
     /**
