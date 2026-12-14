@@ -6,6 +6,7 @@ use App\Actions\Activity\RecordActivity;
 use App\Actions\Tracker\OpenTracker;
 use App\Enums\ActivityCategory;
 use App\Enums\ActivityType;
+use App\Enums\CostVisibility;
 use App\Enums\InstalmentStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\StageKind;
@@ -15,6 +16,7 @@ use App\Models\ActivityEvent;
 use App\Models\Instalment;
 use App\Models\Project;
 use App\Models\TrackerSession;
+use App\Support\CostEstimate;
 use App\Support\PaymentPlan;
 use App\Support\PrivateFiles;
 use App\Support\Rupiah;
@@ -100,6 +102,7 @@ class TrackerController extends Controller
             ],
             'stages' => $stages,
             'payments' => $this->paymentsForClient($project),
+            'costs' => $this->costsForClient($project),
             'nextAction' => $project->status === ProjectStatus::Active ? $this->nextAction($project, $stages) : null,
             'history' => $project->activityEvents()
                 ->clientVisible()
@@ -134,6 +137,25 @@ class TrackerController extends Controller
         }, $summary['instalments']);
 
         return $summary;
+    }
+
+    /**
+     * The cost estimate as far as the studio chose to show it (CST-004,
+     * CST-005). Actual amounts and variances are not even built unless the
+     * setting allows them, so they never reach the page data (AC-F07-01).
+     *
+     * @return array<string, mixed>|null
+     */
+    private function costsForClient(Project $project): ?array
+    {
+        if ($project->cost_visibility === CostVisibility::Hidden || ! $project->costItems()->exists()) {
+            return null;
+        }
+
+        return [
+            ...CostEstimate::for($project, withActual: $project->cost_visibility === CostVisibility::EstimateAndActual),
+            'showsActual' => $project->cost_visibility === CostVisibility::EstimateAndActual,
+        ];
     }
 
     /**

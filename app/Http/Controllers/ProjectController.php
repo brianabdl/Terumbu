@@ -172,6 +172,11 @@ class ProjectController extends Controller
                 'moderateSiteUpdates' => $request->user()->can('moderateSiteUpdates', $project),
             ],
             'payments' => PaymentPlan::summary($project),
+            'costs' => [
+                'estimatedTotal' => (int) $project->costItems()->sum('estimated_amount'),
+                'itemCount' => $project->costItems()->count(),
+                'visibilityLabel' => $project->cost_visibility->label(),
+            ],
             'paymentMethods' => PaymentMethod::options(),
             'today' => Wib::today()->toDateString(),
             'maxPhotos' => StoreStageUpdateRequest::MAX_PHOTOS,

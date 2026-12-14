@@ -104,3 +104,17 @@ export function formatTimeAgo(
 
     return days < 7 ? `${days} hari lalu` : formatDate(then);
 }
+
+/**
+ * A cost variance in words, never by colour alone (F07 §4):
+ * `+Rp3.200.000 di atas estimasi`, `-Rp500.000 di bawah estimasi`.
+ */
+export function formatVariance(variance: number): string {
+    if (variance === 0) {
+        return 'Sesuai estimasi';
+    }
+
+    return variance > 0
+        ? `+${formatRupiah(variance)} di atas estimasi`
+        : `${formatRupiah(variance)} di bawah estimasi`;
+}

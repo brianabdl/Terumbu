@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { Box, Hand, LogOut, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import ActivityTimeline from '@/components/activity-timeline';
+import CostTable from '@/components/cost-table';
 import InstalmentList from '@/components/instalment-list';
 import DeviceProjectList from '@/components/device-project-list';
 import type { DeviceProject } from '@/components/device-project-list';
@@ -17,6 +18,7 @@ import { design, leave } from '@/routes/tracker';
 import { approve, revision } from '@/routes/tracker/stages';
 import type {
     Option,
+    CostSummary,
     Paginated,
     PaymentSummary,
     ProjectStage,
@@ -55,6 +57,7 @@ type Props = {
     client: { name: string; whatsapp: string };
     stages: ProjectStage[];
     payments: PaymentSummary;
+    costs: CostSummary | null;
     nextAction: NextAction | null;
     history: Paginated<TimelineItem>;
     historyCategories: Option[];
@@ -75,6 +78,7 @@ export default function TrackerShow({
     client,
     stages,
     payments,
+    costs,
     nextAction,
     history,
     historyCategories,
@@ -339,6 +343,26 @@ export default function TrackerShow({
                             Terumbu hanya mencatat pembayaran. Uang tidak
                             diproses di aplikasi ini.
                         </p>
+                    </section>
+                )}
+
+                {costs && (
+                    <section
+                        aria-labelledby="costs-heading"
+                        className="rounded-sheet border border-line bg-white p-5 sm:p-8"
+                    >
+                        <h2
+                            id="costs-heading"
+                            className="mb-6 text-heading font-bold"
+                        >
+                            Biaya
+                        </h2>
+                        <CostTable costs={costs} />
+                        {costs.showsActual && (
+                            <p className="mt-4 text-small text-ink-muted">
+                                Realisasi biaya diperbarui oleh studio.
+                            </p>
+                        )}
                     </section>
                 )}
 

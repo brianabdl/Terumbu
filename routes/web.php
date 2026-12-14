@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CostController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DesignVersionController;
 use App\Http\Controllers\PaymentController;
@@ -79,6 +80,10 @@ Route::prefix('{current_team}')
             Route::post('projects/{project}/instalments/{instalment}/payments', [PaymentController::class, 'store'])->name('payments.store');
             Route::post('projects/{project}/instalments/{instalment}/payments/{payment}/void', [PaymentController::class, 'void'])->name('payments.void');
             Route::post('projects/{project}/instalments/{instalment}/cancel', [PaymentPlanController::class, 'cancel'])->name('instalments.cancel');
+
+            Route::get('projects/{project}/costs', [CostController::class, 'edit'])->name('projects.costs.edit');
+            Route::put('projects/{project}/costs', [CostController::class, 'update'])->name('projects.costs.update');
+            Route::patch('projects/{project}/costs/visibility', [CostController::class, 'visibility'])->name('projects.costs.visibility');
 
             Route::post('projects/{project}/share', [ProjectShareController::class, 'store'])->name('projects.share');
 

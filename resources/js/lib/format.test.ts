@@ -5,6 +5,7 @@ import {
     formatRupiah,
     formatTime,
     formatTimeAgo,
+    formatVariance,
 } from './format';
 
 describe('formatRupiah', () => {
@@ -51,5 +52,15 @@ describe('formatTimeAgo', () => {
         ['2026-12-20T07:00:00Z', '20 Des 2026'],
     ])('reads %s as %s', (value, expected) => {
         expect(formatTimeAgo(value, now)).toBe(expected);
+    });
+});
+
+describe('formatVariance', () => {
+    test.each([
+        [3_200_000, '+Rp3.200.000 di atas estimasi'],
+        [-500_000, '-Rp500.000 di bawah estimasi'],
+        [0, 'Sesuai estimasi'],
+    ])('writes %i as %s', (variance, expected) => {
+        expect(formatVariance(variance)).toBe(expected);
     });
 });

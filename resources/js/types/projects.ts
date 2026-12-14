@@ -166,3 +166,31 @@ export type PaymentSummary = {
     shortfall: number;
     instalments: InstalmentRow[];
 };
+
+export type CostLine = {
+    id: number;
+    description: string;
+    estimated: number;
+    /** Only present when the viewer may see actual amounts (CST-005). */
+    actual?: number | null;
+    variance?: number | null;
+};
+
+export type CostCategoryGroup = {
+    value: string;
+    label: string;
+    items: CostLine[];
+    estimatedTotal: number;
+    actualTotal?: number;
+    actualCount?: number;
+    varianceTotal?: number;
+};
+
+export type CostSummary = {
+    categories: CostCategoryGroup[];
+    estimatedTotal: number;
+    actualTotal?: number;
+    actualCount?: number;
+    varianceTotal?: number;
+    showsActual?: boolean;
+};

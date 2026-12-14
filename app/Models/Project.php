@@ -233,6 +233,16 @@ class Project extends Model
     }
 
     /**
+     * The cost estimate, in order (F07).
+     *
+     * @return HasMany<CostItem, $this>
+     */
+    public function costItems(): HasMany
+    {
+        return $this->hasMany(CostItem::class)->orderBy('position');
+    }
+
+    /**
      * @return HasMany<ActivityEvent, $this>
      */
     public function activityEvents(): HasMany

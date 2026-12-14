@@ -77,6 +77,14 @@ class ProjectPolicy
         return $project->isOpen() && $user->hasTeamPermission($project->team, TeamPermission::ModerateSiteUpdates);
     }
 
+    /**
+     * Edit the cost estimate and what the client sees of it (03).
+     */
+    public function manageCosts(User $user, Project $project): bool
+    {
+        return $project->isOpen() && $user->hasTeamPermission($project->team, TeamPermission::ManageCosts);
+    }
+
     public function cancel(User $user, Project $project): bool
     {
         return $project->isOpen()

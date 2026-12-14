@@ -626,11 +626,15 @@ Covers SIT-001–003, SIT-006, SIT-008, SIT-004/005/007 (Should).
 
 Covers CST-001–006, D-014. CST-007 (CSV import) is Could.
 
-- [ ] `cost_items` table, editor with the CST-002 categories, totals and
-      variance with text.
-- [ ] Cost visibility setting, default *Estimasi saja*.
-- [ ] Tracker *Biaya* section that never sends hidden values in props.
-- [ ] Tests: AC-F07-01, AC-F07-02.
+- [x] `cost_items` table, editor with the CST-002 categories, totals and
+      variance with text (`+Rp3.200.000 di atas estimasi`).
+- [x] Cost visibility setting, default *Estimasi saja*; changing it is an
+      internal event.
+- [x] Tracker *Biaya* section that never builds hidden values: the actual
+      and variance fields are left out of the data unless the setting
+      allows them. One summarised `cost.updated` event per save, carrying
+      only counts and the estimate total.
+- [x] Tests: AC-F07-01, AC-F07-02.
 
 **Done when:** J5 step 2 shows estimate next to actual when visibility
 allows.

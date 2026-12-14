@@ -1,6 +1,7 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
     Box,
+    Calculator,
     ChevronDown,
     ListOrdered,
     MessageSquarePlus,
@@ -51,6 +52,7 @@ import {
     update,
     value as changeValue,
 } from '@/routes/projects';
+import { edit as editCosts } from '@/routes/projects/costs';
 import { edit as editPlan } from '@/routes/projects/payment-plan';
 import { edit as editStages } from '@/routes/projects/stages';
 import { cancel as cancelInstalment } from '@/routes/instalments';
@@ -95,6 +97,11 @@ type Props = {
     maxPhotos: number;
     share: { number: string; messages: ShareMessage[] };
     payments: PaymentSummary;
+    costs: {
+        estimatedTotal: number;
+        itemCount: number;
+        visibilityLabel: string;
+    };
     paymentMethods: Option[];
     today: string;
 };
@@ -176,6 +183,7 @@ export default function ProjectShow({
     maxPhotos,
     share,
     payments,
+    costs,
     paymentMethods,
     today,
 }: Props) {
@@ -644,6 +652,29 @@ export default function ProjectShow({
                 <p className="mt-4 text-small text-ink-muted">
                     Terumbu hanya mencatat pembayaran. Uang tidak diproses di
                     aplikasi ini.
+                </p>
+            </section>
+
+            <section aria-labelledby="costs-heading" className="mt-12">
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                    <h2 id="costs-heading" className="text-heading font-bold">
+                        Biaya
+                    </h2>
+                    <Link
+                        href={editCosts(route)}
+                        className={reefButton({
+                            variant: 'outline',
+                            size: 'sm',
+                        })}
+                    >
+                        <Calculator aria-hidden="true" />
+                        {can.managePayments ? 'Atur biaya' : 'Lihat biaya'}
+                    </Link>
+                </div>
+                <p className="rounded-panel border border-line bg-paper px-4 py-4">
+                    {costs.itemCount === 0
+                        ? 'Belum ada rincian biaya.'
+                        : `${costs.itemCount} pekerjaan, total estimasi ${formatRupiah(costs.estimatedTotal)}. Klien melihat: ${costs.visibilityLabel.toLowerCase()}.`}
                 </p>
             </section>
 

@@ -49,6 +49,8 @@ enum ActivityType: string
     case SiteUpdatePosted = 'site_update.posted';
     case SiteUpdateEdited = 'site_update.edited';
     case SiteUpdateHidden = 'site_update.hidden';
+    case CostUpdated = 'cost.updated';
+    case CostVisibilityChanged = 'cost.visibility_changed';
 
     public function category(): ActivityCategory
     {
@@ -88,6 +90,8 @@ enum ActivityType: string
             self::SiteUpdatePosted,
             self::SiteUpdateEdited,
             self::SiteUpdateHidden => ActivityCategory::Site,
+            self::CostUpdated,
+            self::CostVisibilityChanged => ActivityCategory::Project,
         };
     }
 
@@ -99,7 +103,8 @@ enum ActivityType: string
             self::WhatsappShareOpened,
             self::VersionDraftUploaded,
             self::PinMessagePosted,
-            self::SiteUpdateHidden => false,
+            self::SiteUpdateHidden,
+            self::CostVisibilityChanged => false,
             default => true,
         };
     }
@@ -156,6 +161,8 @@ enum ActivityType: string
             self::SiteUpdatePosted => "{$actorName} mengirim kabar lapangan untuk tahap {$data['stage']}"
                 .((int) ($data['photos'] ?? 0) > 0 ? " ({$data['photos']} foto)" : ''),
             self::SiteUpdateEdited => "{$actorName} mengubah kabar lapangan tahap {$data['stage']}",
+            self::CostUpdated => "{$actorName} memperbarui rincian biaya: {$data['items']} item, estimasi ".Rupiah::format((int) $data['estimate']),
+            self::CostVisibilityChanged => "{$actorName} mengubah tampilan biaya untuk klien menjadi {$data['to']}",
             self::SiteUpdateHidden => "{$actorName} menyembunyikan kabar lapangan tahap {$data['stage']}".self::reason($data),
             self::AdditionalWorkDecided => match ($data['decision']) {
                 'waived' => "{$actorName} menggratiskan pekerjaan tambahan revisi #{$data['number']}",
