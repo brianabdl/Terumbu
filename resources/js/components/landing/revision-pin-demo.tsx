@@ -3,6 +3,7 @@ import { Crosshair, Eye, Move3d, X } from 'lucide-react';
 import { useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, PointerEvent, ReactNode } from 'react';
+import ModelViewerControls from '@/components/model-viewer-controls';
 import StatusBadge from '@/components/status-badge';
 import { reefButton } from '@/lib/reef-button';
 import { cn } from '@/lib/utils';
@@ -201,6 +202,11 @@ export default function RevisionPinDemo() {
         return () => viewer.removeEventListener('load', handleLoad);
     }, [isViewerDefined]);
 
+    function markInteracted() {
+        hasInteracted.current = true;
+        setIsHintVisible(false);
+    }
+
     function addPinAt(clientX: number, clientY: number) {
         const viewer = viewerRef.current;
 
@@ -241,8 +247,7 @@ export default function RevisionPinDemo() {
 
     function handlePointerDown(event: PointerEvent<ModelViewerElement>) {
         pointerStart.current = { x: event.clientX, y: event.clientY };
-        hasInteracted.current = true;
-        setIsHintVisible(false);
+        markInteracted();
     }
 
     function handleViewerClick(event: MouseEvent<ModelViewerElement>) {
@@ -424,18 +429,25 @@ export default function RevisionPinDemo() {
                         />
                         Seret untuk memutar, klik bagian rumah untuk menaruh pin
                     </p>
-                    <button
-                        type="button"
-                        onClick={addPinAtCentre}
-                        disabled={!isModelLoaded}
-                        className={reefButton({
-                            variant: 'outline',
-                            size: 'sm',
-                        })}
-                    >
-                        <Crosshair aria-hidden="true" />
-                        Pin di tengah tampilan
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                        <ModelViewerControls
+                            viewerRef={viewerRef}
+                            disabled={!isModelLoaded}
+                            onRotate={markInteracted}
+                        />
+                        <button
+                            type="button"
+                            onClick={addPinAtCentre}
+                            disabled={!isModelLoaded}
+                            className={reefButton({
+                                variant: 'outline',
+                                size: 'sm',
+                            })}
+                        >
+                            <Crosshair aria-hidden="true" />
+                            Pin di tengah tampilan
+                        </button>
+                    </div>
                 </div>
             </div>
 

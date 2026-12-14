@@ -2,6 +2,7 @@ import type { ModelViewerElement } from '@google/model-viewer';
 import { Minus, Plus } from 'lucide-react';
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import type { PointerEvent, Ref } from 'react';
+import ModelViewerControls from '@/components/model-viewer-controls';
 import { reefButton } from '@/lib/reef-button';
 import { cn } from '@/lib/utils';
 import type {
@@ -321,24 +322,42 @@ function ModelStage({
                 )}
             </div>
 
-            <div
-                role="group"
-                aria-label="Sudut pandang"
-                className="flex flex-wrap gap-2"
-            >
-                {views.map((view) => (
-                    <button
-                        key={view.name}
-                        type="button"
-                        onClick={() => showView({ type: 'model', ...view })}
-                        className={reefButton({
-                            variant: 'outline',
-                            size: 'sm',
-                        })}
-                    >
-                        {view.name}
-                    </button>
-                ))}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div
+                    role="group"
+                    aria-label="Sudut pandang"
+                    className="flex flex-wrap gap-2"
+                >
+                    {views.map((view) => (
+                        <button
+                            key={view.name}
+                            type="button"
+                            onClick={() => showView({ type: 'model', ...view })}
+                            className={reefButton({
+                                variant: 'outline',
+                                size: 'sm',
+                            })}
+                        >
+                            {view.name}
+                        </button>
+                    ))}
+                </div>
+                <ModelViewerControls
+                    viewerRef={viewerRef}
+                    disabled={!defined}
+                    onRotate={(orbit) => {
+                        const viewer = viewerRef.current;
+
+                        if (viewer && onCameraChange) {
+                            onCameraChange({
+                                type: 'model',
+                                orbit,
+                                target: viewer.getCameraTarget().toString(),
+                                fov: `${viewer.getFieldOfView()}deg`,
+                            });
+                        }
+                    }}
+                />
             </div>
         </div>
     );
