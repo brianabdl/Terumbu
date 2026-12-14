@@ -31,22 +31,6 @@ function reviewedDesign(): array
     return [$project, $stage, $version, json_encode([$token]), $member];
 }
 
-function pinInput(DesignVersion $version, array $overrides = []): array
-{
-    return [
-        'design_version_id' => $version->id,
-        'note' => 'Atap dibuat lebih landai',
-        'point' => ['type' => 'model', 'position' => '1m 6m 2m', 'normal' => '0m 1m 0m'],
-        'camera' => ['type' => 'model', 'orbit' => '10deg 75deg 12m', 'target' => '0m 2m 0m', 'fov' => '30deg'],
-        ...$overrides,
-    ];
-}
-
-function clientPinRoute(Project $project, Stage $stage): string
-{
-    return route('tracker.pins.store', ['code' => $project->code, 'stage' => $stage->id]);
-}
-
 test('a pin keeps the surface point and camera, and the first one sends the stage back (AC-F04-01, AC-F04-03)', function () {
     [$project, $stage, $version, $cookie] = reviewedDesign();
 

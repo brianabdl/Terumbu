@@ -5,56 +5,16 @@ use App\Enums\ActivityType;
 use App\Enums\DesignVersionStatus;
 use App\Enums\StageKind;
 use App\Enums\StageStatus;
-use App\Enums\TeamRole;
 use App\Models\Approval;
-use App\Models\Client;
 use App\Models\DesignVersion;
-use App\Models\Project;
 use App\Models\Stage;
-use App\Models\Team;
 use App\Models\TrackerSession;
-use App\Models\User;
 use App\Rules\ValidGlb;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(fn () => Storage::fake('local'));
-
-/**
- * A member of a studio with a project whose design stage is in progress.
- *
- * @return array{0: User, 1: Project, 2: Stage}
- */
-function designStage(StageStatus $status = StageStatus::InProgress): array
-{
-    $owner = User::factory()->withStudio()->create();
-    /** @var Team $studio */
-    $studio = $owner->currentTeam;
-    $member = User::factory()->create();
-    $studio->members()->attach($member, ['role' => TeamRole::Member->value]);
-    $client = Client::factory()->create(['team_id' => $studio->id]);
-    $project = Project::factory()->forStudio($studio)->create(['client_id' => $client->id, 'title' => 'Rumah tinggal Cempaka']);
-    $stage = Stage::factory()->create([
-        'project_id' => $project->id,
-        'name' => 'Desain 3D',
-        'kind' => StageKind::Design,
-        'requires_approval' => true,
-        'revision_allowance' => 3,
-        'status' => $status,
-    ]);
-
-    return [$member, $project, $stage];
-}
-
-function fakeGlb(string $name = 'rumah.glb'): UploadedFile
-{
-    $json = str_pad('{"asset":{"version":"2.0"}}', 28);
-    $chunk = pack('V', strlen($json)).'JSON'.$json;
-    $body = 'glTF'.pack('V', 2).pack('V', 12 + strlen($chunk)).$chunk;
-
-    return UploadedFile::fake()->createWithContent($name, $body);
-}
 
 function designRoute(string $name, Stage $stage, array $extra = []): string
 {

@@ -8,55 +8,13 @@ use App\Enums\InstalmentStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\StageKind;
 use App\Enums\StageStatus;
-use App\Enums\TeamRole;
-use App\Models\Client;
 use App\Models\DesignVersion;
 use App\Models\Instalment;
 use App\Models\Project;
 use App\Models\Stage;
-use App\Models\Team;
 use App\Models\TrackerSession;
-use App\Models\User;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
-
-/**
- * A Rp500.000.000 project starting on 4 Jan 2027 with three stages, and an
- * owner, an admin and a member of its studio.
- *
- * @return array{0: Project, 1: array<int, Stage>, 2: array<string, User>}
- */
-function planProject(string $start = '2027-01-04'): array
-{
-    $owner = User::factory()->withStudio()->create();
-    /** @var Team $studio */
-    $studio = $owner->currentTeam;
-    $users = ['owner' => $owner];
-
-    foreach ([TeamRole::Admin, TeamRole::Member] as $role) {
-        $users[$role->value] = User::factory()->create();
-        $studio->members()->attach($users[$role->value], ['role' => $role->value]);
-    }
-
-    $client = Client::factory()->create(['team_id' => $studio->id, 'name' => 'Hendra']);
-    $project = Project::factory()->forStudio($studio)->create([
-        'client_id' => $client->id,
-        'value' => 500_000_000,
-        'start_date' => $start,
-        'target_date' => '2027-12-31',
-        'title' => 'Rumah tinggal Cempaka',
-    ]);
-    $stages = collect(['Desain 3D', 'Pekerjaan struktur', 'Serah terima'])->map(fn (string $name, int $index) => Stage::factory()->create([
-        'project_id' => $project->id,
-        'position' => $index + 1,
-        'name' => $name,
-        'kind' => $index === 0 ? StageKind::Design : StageKind::Other,
-        'requires_approval' => $index !== 1 ? true : false,
-        'status' => StageStatus::Pending,
-    ]))->all();
-
-    return [$project, $stages, $users];
-}
 
 function planUrl(Project $project): string
 {
