@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -29,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $due_recorded_at
  * @property Carbon|null $cancelled_at
  * @property string|null $cancel_reason
+ * @property Carbon|null $created_at
  * @property-read Project $project
  * @property-read Stage|null $stage
  */
@@ -57,6 +59,11 @@ class Instalment extends Model
      */
     public function triggerDate(): ?CarbonImmutable
     {
+        // Additional work is due when it is charged (D-019).
+        if ($this->kind === InstalmentKind::AdditionalWork) {
+            return CarbonImmutable::parse(($this->created_at ?? now())->copy()->setTimezone(Wib::TIMEZONE)->toDateString());
+        }
+
         if ($this->stage_id === null) {
             $start = CarbonImmutable::parse($this->project->start_date->toDateString());
 
@@ -79,10 +86,28 @@ class Instalment extends Model
     }
 
     /**
-     * Derived status (02 §3.5). `$paid` is the sum of valid payments.
+     * The sum of payments that are not voided. Uses the loaded `payments`
+     * relation when present.
      */
-    public function status(int $paid = 0): InstalmentStatus
+    public function paidAmount(): int
     {
+        return $this->relationLoaded('payments')
+            ? (int) $this->payments->reject(fn (Payment $payment) => $payment->isVoided())->sum('amount')
+            : (int) $this->payments()->valid()->sum('amount');
+    }
+
+    public function unpaidAmount(): int
+    {
+        return max(0, $this->amount - $this->paidAmount());
+    }
+
+    /**
+     * Derived status (02 §3.5), from the valid payments unless given.
+     */
+    public function status(?int $paid = null): InstalmentStatus
+    {
+        $paid ??= $this->paidAmount();
+
         if ($this->isCancelled()) {
             return InstalmentStatus::Cancelled;
         }
@@ -110,6 +135,16 @@ class Instalment extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /**
+     * Every payment recorded on it, voided ones included (PAY-009).
+     *
+     * @return HasMany<Payment, $this>
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class)->orderBy('paid_on')->orderBy('id');
     }
 
     /**

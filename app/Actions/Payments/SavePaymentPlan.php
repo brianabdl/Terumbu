@@ -12,6 +12,7 @@ use App\Models\Project;
 use App\Models\Stage;
 use App\Models\User;
 use App\Support\PaymentPlan;
+use App\Support\Rupiah;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -62,6 +63,7 @@ class SavePaymentPlan
             $removed = $existing->except($keptIds->all());
             $changes = ['added' => [], 'changed' => [], 'removed' => $removed->pluck('label')->values()->all()];
 
+            $this->ensureNothingPaidIsLost($removed, $rows, $existing);
             $removed->each(fn (Instalment $instalment) => $instalment->delete());
 
             foreach ($rows as $index => $row) {
@@ -101,6 +103,40 @@ class SavePaymentPlan
 
             $this->markInstalmentsDue->handle($locked);
         });
+    }
+
+    /**
+     * After a payment exists its instalment cannot be removed or cut below
+     * what was paid, and its trigger cannot change (PAY-013).
+     *
+     * @param  Collection<int, Instalment>  $removed
+     * @param  array<int, array{id?: int|null, label: string, amount: int, stage_id?: int|null}>  $rows
+     * @param  Collection<int, Instalment>  $existing
+     */
+    private function ensureNothingPaidIsLost(Collection $removed, array $rows, Collection $existing): void
+    {
+        foreach ($removed as $instalment) {
+            if ($instalment->payments()->valid()->exists()) {
+                throw ValidationException::withMessages(['instalments' => "Termin \"{$instalment->label}\" sudah ada pembayarannya, jadi tidak bisa dihapus."]);
+            }
+        }
+
+        foreach ($rows as $index => $row) {
+            $current = isset($row['id']) ? $existing->get((int) $row['id']) : null;
+            $paid = $current?->paidAmount() ?? 0;
+
+            if ($current === null || $paid === 0) {
+                continue;
+            }
+
+            if ((int) $row['amount'] < $paid) {
+                throw ValidationException::withMessages(["instalments.{$index}.amount" => 'Jumlah tidak bisa lebih kecil dari yang sudah dibayar ('.Rupiah::format($paid).').']);
+            }
+
+            if ($current->stage_id !== ($row['stage_id'] ?? null)) {
+                throw ValidationException::withMessages(["instalments.{$index}.stage_id" => 'Termin ini sudah ada pembayarannya, jadi pemicunya tidak bisa diubah.']);
+            }
+        }
     }
 
     /**

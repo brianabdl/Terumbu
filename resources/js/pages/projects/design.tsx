@@ -13,6 +13,7 @@ import PageHeader from '@/components/page-header';
 import PinComposer from '@/components/pin-composer';
 import PinPanel, { pinMarkers } from '@/components/pin-panel';
 import ReasonDialog from '@/components/reason-dialog';
+import RupiahInput from '@/components/rupiah-input';
 import ShareButton from '@/components/share-dialog';
 import StatusBadge from '@/components/status-badge';
 import { Spinner } from '@/components/ui/spinner';
@@ -94,6 +95,7 @@ export default function ProjectDesign({
     const [declining, setDeclining] = useState<PinItem | null>(null);
     const [editingAllowance, setEditingAllowance] = useState(false);
     const [decliningWork, setDecliningWork] = useState<PinItem | null>(null);
+    const [chargingWork, setChargingWork] = useState<PinItem | null>(null);
     const [filter, setFilter] = useState<{ status: string; version: string }>({
         status: 'all',
         version: 'all',
@@ -398,6 +400,43 @@ export default function ProjectDesign({
                     camera={draft.view}
                     submitLabel="Simpan catatan"
                     onClose={() => setDraft(null)}
+                />
+            )}
+
+            {chargingWork && (
+                <ReasonDialog
+                    open
+                    onOpenChange={(open) => !open && setChargingWork(null)}
+                    title={`Tagih pekerjaan tambahan #${chargingWork.number}`}
+                    description="Termin tambahan langsung jatuh tempo dan menambah total pembayaran. Klien melihat keputusan ini."
+                    confirmLabel="Tagih pekerjaan tambahan"
+                    action={pinDecision({
+                        ...route,
+                        revisionPin: chargingWork.id,
+                    })}
+                    askReason={false}
+                    initial={{ decision: 'charge', amount: null }}
+                    renderFields={({ data, setData, errors }) => (
+                        <div className="grid gap-2">
+                            <label
+                                htmlFor="charge-amount"
+                                className="text-small font-semibold"
+                            >
+                                Jumlah ditagih
+                            </label>
+                            <RupiahInput
+                                id="charge-amount"
+                                value={
+                                    data.amount === null
+                                        ? null
+                                        : Number(data.amount)
+                                }
+                                onChange={(amount) => setData('amount', amount)}
+                                invalid={Boolean(errors.amount)}
+                            />
+                            <InputError message={errors.amount} />
+                        </div>
+                    )}
                 />
             )}
 

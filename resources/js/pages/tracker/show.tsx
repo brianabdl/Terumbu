@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { Box, Hand, LogOut, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import ActivityTimeline from '@/components/activity-timeline';
+import InstalmentList from '@/components/instalment-list';
 import DeviceProjectList from '@/components/device-project-list';
 import type { DeviceProject } from '@/components/device-project-list';
 import ReefMeter from '@/components/reef-meter';
@@ -9,7 +10,7 @@ import StageDecisionSheet from '@/components/stage-decision-sheet';
 import StageTimeline from '@/components/stage-timeline';
 import StatusBadge from '@/components/status-badge';
 import StudioMark from '@/components/studio-mark';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatRupiah } from '@/lib/format';
 import { reefButton } from '@/lib/reef-button';
 import { cn } from '@/lib/utils';
 import { design, leave } from '@/routes/tracker';
@@ -17,6 +18,7 @@ import { approve, revision } from '@/routes/tracker/stages';
 import type {
     Option,
     Paginated,
+    PaymentSummary,
     ProjectStage,
     ProjectStatusValue,
     TimelineItem,
@@ -52,6 +54,7 @@ type Props = {
     };
     client: { name: string; whatsapp: string };
     stages: ProjectStage[];
+    payments: PaymentSummary;
     nextAction: NextAction | null;
     history: Paginated<TimelineItem>;
     historyCategories: Option[];
@@ -71,6 +74,7 @@ export default function TrackerShow({
     project,
     client,
     stages,
+    payments,
     nextAction,
     history,
     historyCategories,
@@ -188,6 +192,26 @@ export default function TrackerShow({
                                 </dd>
                             )}
                         </div>
+                        {payments.instalments.length > 0 && (
+                            <>
+                                <div className="bg-white p-4">
+                                    <dt className="text-small text-ink-muted">
+                                        Dibayar
+                                    </dt>
+                                    <dd className="mt-1 font-semibold tabular-nums">
+                                        {formatRupiah(payments.paid)}
+                                    </dd>
+                                </div>
+                                <div className="bg-white p-4">
+                                    <dt className="text-small text-ink-muted">
+                                        Sisa
+                                    </dt>
+                                    <dd className="mt-1 font-semibold tabular-nums">
+                                        {formatRupiah(payments.remaining)}
+                                    </dd>
+                                </div>
+                            </>
+                        )}
                     </dl>
                 </article>
 
@@ -291,6 +315,25 @@ export default function TrackerShow({
                     </h2>
                     <StageTimeline stages={stages} actions={stageActions} />
                 </section>
+
+                {payments.instalments.length > 0 && (
+                    <section
+                        aria-labelledby="payments-heading"
+                        className="rounded-sheet border border-line bg-white p-5 sm:p-8"
+                    >
+                        <h2
+                            id="payments-heading"
+                            className="mb-6 text-heading font-bold"
+                        >
+                            Pembayaran
+                        </h2>
+                        <InstalmentList instalments={payments.instalments} />
+                        <p className="mt-4 text-small text-ink-muted">
+                            Terumbu hanya mencatat pembayaran. Uang tidak
+                            diproses di aplikasi ini.
+                        </p>
+                    </section>
+                )}
 
                 <section
                     aria-labelledby="history-heading"

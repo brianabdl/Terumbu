@@ -4,12 +4,11 @@ namespace App\Actions\Payments;
 
 use App\Actions\Activity\RecordActivity;
 use App\Enums\ActivityType;
-use App\Enums\InstalmentKind;
 use App\Models\Instalment;
 use App\Models\Project;
 
 /**
- * Writes `instalment.due` once for each planned instalment whose trigger has
+ * Writes `instalment.due` once for each instalment whose trigger has
  * been reached: the project start date, or the stage's approval (PAY-006).
  * Safe to call again; it is called when a stage is approved, when the plan
  * is saved and by the daily schedule for start dates.
@@ -29,7 +28,7 @@ class MarkInstalmentsDue
         foreach ($project->instalments as $instalment) {
             $instalment->setRelation('project', $project);
 
-            if ($instalment->isCancelled() || $instalment->due_recorded_at !== null || $instalment->kind !== InstalmentKind::Planned) {
+            if ($instalment->isCancelled() || $instalment->due_recorded_at !== null) {
                 continue;
             }
 

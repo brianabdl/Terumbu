@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { formatDate, formatRupiah } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import type { InstalmentRow } from '@/types';
+import type { InstalmentRow, PaymentRow } from '@/types';
 
 const tones: Record<
     InstalmentRow['status'],
@@ -28,9 +28,14 @@ const tones: Record<
 export default function InstalmentList({
     instalments,
     actions,
+    paymentActions,
 }: {
     instalments: InstalmentRow[];
     actions?: (instalment: InstalmentRow) => ReactNode;
+    paymentActions?: (
+        instalment: InstalmentRow,
+        payment: PaymentRow,
+    ) => ReactNode;
 }) {
     return (
         <ol className="grid divide-y divide-line overflow-hidden rounded-panel border border-line bg-white">
@@ -86,10 +91,90 @@ export default function InstalmentList({
                                 </span>
                             </div>
                         </div>
+                        {instalment.payments.length > 0 && (
+                            <ul
+                                aria-label={`Pembayaran ${instalment.label}`}
+                                className="grid gap-2"
+                            >
+                                {instalment.payments.map((payment) => (
+                                    <PaymentLine
+                                        key={payment.id}
+                                        payment={payment}
+                                        actions={paymentActions?.(
+                                            instalment,
+                                            payment,
+                                        )}
+                                    />
+                                ))}
+                            </ul>
+                        )}
                         {actions?.(instalment)}
                     </li>
                 );
             })}
         </ol>
+    );
+}
+
+/**
+ * One recorded payment. A voided one stays, struck through, with who voided
+ * it and why (PAY-009).
+ */
+function PaymentLine({
+    payment,
+    actions,
+}: {
+    payment: PaymentRow;
+    actions?: ReactNode;
+}) {
+    const voided = payment.voidedAt !== null;
+
+    return (
+        <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-control bg-paper px-3 py-2">
+            <div className="min-w-0">
+                <p
+                    className={cn(
+                        'font-semibold tabular-nums',
+                        voided && 'line-through',
+                    )}
+                >
+                    {formatRupiah(payment.amount)}
+                    <span className="font-normal text-ink-muted">
+                        , {formatDate(payment.paidOn)}, {payment.method}
+                        {payment.reference && `, ${payment.reference}`}
+                    </span>
+                </p>
+                <p className="text-small text-ink-muted">
+                    {payment.isEarly && !voided && 'Dibayar lebih awal. '}
+                    {voided && (
+                        <>
+                            Dibatalkan
+                            {payment.voidedBy &&
+                                ` oleh ${payment.voidedBy}`},{' '}
+                            {formatDate(payment.voidedAt!)}:{' '}
+                            {payment.voidReason}
+                        </>
+                    )}
+                    {!voided &&
+                        payment.recordedBy &&
+                        `Dicatat ${payment.recordedBy}`}
+                </p>
+            </div>
+            {actions}
+            {payment.proofUrl && (
+                <a
+                    href={payment.proofUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0"
+                >
+                    <img
+                        src={payment.proofThumbnailUrl ?? payment.proofUrl}
+                        alt={`Bukti pembayaran ${formatRupiah(payment.amount)}`}
+                        className="size-12 rounded-control bg-white object-cover"
+                    />
+                </a>
+            )}
+        </li>
     );
 }

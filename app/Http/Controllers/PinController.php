@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Payments\ChargeAdditionalWork;
 use App\Actions\Pins\ChangePinStatus;
 use App\Actions\Pins\DecideAdditionalWork;
 use App\Actions\Pins\PlacePin;
@@ -50,19 +51,25 @@ class PinController extends Controller
     /**
      * Waive or decline a pending additional-work pin (RVA-008).
      */
-    public function decision(Request $request, Team $currentTeam, Project $project, Stage $stage, RevisionPin $revisionPin, DecideAdditionalWork $decide): RedirectResponse
+    public function decision(Request $request, Team $currentTeam, Project $project, Stage $stage, RevisionPin $revisionPin, DecideAdditionalWork $decide, ChargeAdditionalWork $charge): RedirectResponse
     {
         Gate::authorize('manageRevisions', $project);
         $revisionPin->setRelation('stage', $stage);
 
         $input = $request->validate([
-            'decision' => ['required', 'in:waive,decline'],
+            'decision' => ['required', 'in:waive,decline,charge'],
             'reason' => ['nullable', 'required_if:decision,decline', 'string', 'max:500'],
-        ], ['reason.required_if' => 'Tulis alasan menolak. Klien membacanya di pin ini.']);
+            'amount' => ['nullable', 'required_if:decision,charge', 'integer', 'min:1'],
+        ], [
+            'reason.required_if' => 'Tulis alasan menolak. Klien membacanya di pin ini.',
+            'amount.required_if' => 'Isi jumlah yang ditagih.',
+        ]);
 
-        $input['decision'] === 'waive'
-            ? $decide->waive($revisionPin, $request->user())
-            : $decide->decline($revisionPin, (string) $input['reason'], $request->user());
+        match ($input['decision']) {
+            'waive' => $decide->waive($revisionPin, $request->user()),
+            'charge' => $charge->handle($revisionPin, (int) $input['amount'], $request->user()),
+            default => $decide->decline($revisionPin, (string) $input['reason'], $request->user()),
+        };
 
         return $this->done("Keputusan untuk revisi #{$revisionPin->number} disimpan.");
     }

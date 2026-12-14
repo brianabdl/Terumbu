@@ -103,11 +103,30 @@ export type ShareMessage = {
     instalmentId?: number;
 };
 
+export type PaymentRow = {
+    id: number;
+    amount: number;
+    paidOn: string;
+    method: string;
+    reference: string | null;
+    isEarly: boolean;
+    proofUrl: string | null;
+    proofThumbnailUrl: string | null;
+    /** Studio side only: never sent to the tracker (TRK-012). */
+    recordedBy?: string;
+    voidedAt: string | null;
+    voidedBy?: string | null;
+    voidReason: string | null;
+};
+
 export type InstalmentRow = {
     id: number;
     position: number;
     label: string;
     amount: number;
+    paid: number;
+    unpaid: number;
+    payments: PaymentRow[];
     kind: 'planned' | 'additional_work';
     stageId: number | null;
     stageName: string | null;

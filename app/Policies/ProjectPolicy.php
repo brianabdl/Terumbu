@@ -60,6 +60,15 @@ class ProjectPolicy
         return $project->isOpen() && $user->hasTeamPermission($project->team, TeamPermission::ManagePayments);
     }
 
+    /**
+     * Record and void payments, also on a cancelled project, since money
+     * already received still has to be written down (F06 §6, D-017).
+     */
+    public function recordPayments(User $user, Project $project): bool
+    {
+        return $user->hasTeamPermission($project->team, TeamPermission::ManagePayments);
+    }
+
     public function cancel(User $user, Project $project): bool
     {
         return $project->isOpen()

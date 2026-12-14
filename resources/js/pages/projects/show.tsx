@@ -16,6 +16,7 @@ import ReasonDialog from '@/components/reason-dialog';
 import ReefMeter from '@/components/reef-meter';
 import RupiahInput from '@/components/rupiah-input';
 import InstalmentList from '@/components/instalment-list';
+import RecordPaymentDialog from '@/components/record-payment-dialog';
 import ShareButton from '@/components/share-dialog';
 import StageTimeline from '@/components/stage-timeline';
 import StageUpdateDialog from '@/components/stage-update-dialog';
@@ -52,12 +53,17 @@ import {
 import { edit as editPlan } from '@/routes/projects/payment-plan';
 import { edit as editStages } from '@/routes/projects/stages';
 import { cancel as cancelInstalment } from '@/routes/instalments';
+import {
+    store as storePayment,
+    voidMethod as voidPayment,
+} from '@/routes/payments';
 import { complete, design, start, submit } from '@/routes/stages';
 import { store as storeUpdate } from '@/routes/stages/updates';
 import type {
     Option,
     Paginated,
     ProjectDetail,
+    InstalmentRow,
     PaymentSummary,
     ProjectStage,
     ShareMessage,
@@ -76,10 +82,13 @@ type Props = {
         cancel: boolean;
         workOnStages: boolean;
         managePayments: boolean;
+        recordPayments: boolean;
     };
     maxPhotos: number;
     share: { number: string; messages: ShareMessage[] };
     payments: PaymentSummary;
+    paymentMethods: Option[];
+    today: string;
 };
 
 type StageAction = 'start' | 'complete' | 'submit';
@@ -159,6 +168,8 @@ export default function ProjectShow({
     maxPhotos,
     share,
     payments,
+    paymentMethods,
+    today,
 }: Props) {
     const { currentTeam } = usePage().props;
     const route = {
@@ -176,6 +187,11 @@ export default function ProjectShow({
     const [cancellingInstalment, setCancellingInstalment] = useState<
         number | null
     >(null);
+    const [recording, setRecording] = useState<InstalmentRow | null>(null);
+    const [voiding, setVoiding] = useState<{
+        instalment: number;
+        payment: number;
+    } | null>(null);
 
     const currentStage = stages.find((stage) => stage.status !== 'completed');
     const running = project.status === 'active';
@@ -460,10 +476,11 @@ export default function ProjectShow({
                                 dari nilai proyek.
                             </p>
                         )}
-                        <dl className="grid gap-px overflow-hidden rounded-panel border border-line bg-line sm:grid-cols-4">
+                        <dl className="grid gap-px overflow-hidden rounded-panel border border-line bg-line sm:grid-cols-5">
                             {[
                                 ['Nilai proyek', payments.value],
                                 ['Total rencana', payments.planTotal],
+                                ['Dibayar', payments.paid],
                                 ['Jatuh tempo', payments.dueNow],
                                 ['Sisa', payments.remaining],
                             ].map(([label, amount]) => (
@@ -487,10 +504,28 @@ export default function ProjectShow({
                                 const canCancel =
                                     can.managePayments &&
                                     instalment.status !== 'cancelled' &&
-                                    instalment.status !== 'paid';
+                                    instalment.status !== 'paid' &&
+                                    instalment.paid === 0;
+                                const canRecord =
+                                    can.recordPayments &&
+                                    instalment.status !== 'cancelled' &&
+                                    instalment.unpaid > 0;
 
-                                return reminder || canCancel ? (
+                                return reminder || canCancel || canRecord ? (
                                     <div className="flex flex-wrap gap-2">
+                                        {canRecord && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setRecording(instalment)
+                                                }
+                                                className={reefButton({
+                                                    size: 'sm',
+                                                })}
+                                            >
+                                                Catat pembayaran
+                                            </button>
+                                        )}
                                         {reminder && (
                                             <ShareButton
                                                 message={reminder}
@@ -517,6 +552,23 @@ export default function ProjectShow({
                                     </div>
                                 ) : null;
                             }}
+                            paymentActions={(instalment, payment) =>
+                                can.recordPayments &&
+                                payment.voidedAt === null ? (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setVoiding({
+                                                instalment: instalment.id,
+                                                payment: payment.id,
+                                            })
+                                        }
+                                        className="min-h-11 text-small font-semibold text-danger underline underline-offset-4"
+                                    >
+                                        Batalkan pembayaran
+                                    </button>
+                                ) : null
+                            }
                         />
                     </div>
                 )}
@@ -634,6 +686,36 @@ export default function ProjectShow({
                         action={rotateCode(route)}
                     />
                 </>
+            )}
+
+            {recording && (
+                <RecordPaymentDialog
+                    label={recording.label}
+                    unpaid={recording.unpaid}
+                    today={today}
+                    methods={paymentMethods}
+                    action={storePayment({
+                        ...route,
+                        instalment: recording.id,
+                    })}
+                    onClose={() => setRecording(null)}
+                />
+            )}
+
+            {voiding && (
+                <ReasonDialog
+                    open
+                    onOpenChange={(open) => !open && setVoiding(null)}
+                    title="Batalkan pembayaran ini?"
+                    description="Pembayaran tetap terlihat, dicoret, dengan alasannya. Total dibayar berkurang sebesar jumlahnya."
+                    confirmLabel="Batalkan pembayaran"
+                    action={voidPayment({
+                        ...route,
+                        instalment: voiding.instalment,
+                        payment: voiding.payment,
+                    })}
+                    danger
+                />
             )}
 
             {cancellingInstalment !== null && (

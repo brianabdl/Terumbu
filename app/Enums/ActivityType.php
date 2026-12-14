@@ -44,6 +44,8 @@ enum ActivityType: string
     case PaymentPlanChanged = 'payment_plan.changed';
     case InstalmentDue = 'instalment.due';
     case InstalmentCancelled = 'instalment.cancelled';
+    case PaymentRecorded = 'payment.recorded';
+    case PaymentVoided = 'payment.voided';
 
     public function category(): ActivityCategory
     {
@@ -77,7 +79,9 @@ enum ActivityType: string
             self::AdditionalWorkDecided => ActivityCategory::Design,
             self::PaymentPlanChanged,
             self::InstalmentDue,
-            self::InstalmentCancelled => ActivityCategory::Payment,
+            self::InstalmentCancelled,
+            self::PaymentRecorded,
+            self::PaymentVoided => ActivityCategory::Payment,
         };
     }
 
@@ -140,8 +144,11 @@ enum ActivityType: string
             self::PaymentPlanChanged => "{$actorName} mengubah rencana pembayaran: ".self::paymentPlanChanges($data),
             self::InstalmentDue => "Termin {$data['label']} sebesar ".Rupiah::format((int) $data['amount']).' jatuh tempo '.self::date($data['due_date']),
             self::InstalmentCancelled => "{$actorName} membatalkan termin {$data['label']}".self::reason($data),
+            self::PaymentRecorded => "{$actorName} mencatat pembayaran ".Rupiah::format((int) $data['amount'])." untuk termin {$data['label']}",
+            self::PaymentVoided => "{$actorName} membatalkan pembayaran ".Rupiah::format((int) $data['amount'])." untuk termin {$data['label']}".self::reason($data),
             self::AdditionalWorkDecided => match ($data['decision']) {
                 'waived' => "{$actorName} menggratiskan pekerjaan tambahan revisi #{$data['number']}",
+                'charged' => "{$actorName} menagih pekerjaan tambahan revisi #{$data['number']} sebesar ".Rupiah::format((int) ($data['amount'] ?? 0)),
                 'declined' => "{$actorName} menolak pekerjaan tambahan revisi #{$data['number']}".self::reason($data),
                 default => "{$actorName} memutuskan pekerjaan tambahan revisi #{$data['number']}",
             },

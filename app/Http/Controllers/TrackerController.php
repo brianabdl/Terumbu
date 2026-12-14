@@ -15,6 +15,7 @@ use App\Models\ActivityEvent;
 use App\Models\Instalment;
 use App\Models\Project;
 use App\Models\TrackerSession;
+use App\Support\PaymentPlan;
 use App\Support\PrivateFiles;
 use App\Support\Rupiah;
 use App\Support\StageTimeline;
@@ -98,6 +99,7 @@ class TrackerController extends Controller
                 'whatsapp' => WhatsApp::mask($session->client->whatsapp_number),
             ],
             'stages' => $stages,
+            'payments' => $this->paymentsForClient($project),
             'nextAction' => $project->status === ProjectStatus::Active ? $this->nextAction($project, $stages) : null,
             'history' => $project->activityEvents()
                 ->clientVisible()
@@ -113,6 +115,25 @@ class TrackerController extends Controller
             'historyCategory' => $category?->value,
             'deviceProjects' => $this->deviceProjects($request)->reject(fn (array $item) => $item['code'] === $project->code)->values(),
         ]);
+    }
+
+    /**
+     * The payment summary the client sees (PAY-011): the same numbers and
+     * rows as the studio, without the names of who recorded or voided a
+     * payment (TRK-012).
+     *
+     * @return array<string, mixed>
+     */
+    private function paymentsForClient(Project $project): array
+    {
+        $summary = PaymentPlan::summary($project);
+        $summary['instalments'] = array_map(function (array $row) {
+            $row['payments'] = array_map(fn (array $payment) => array_diff_key($payment, array_flip(['recordedBy', 'voidedBy'])), $row['payments']);
+
+            return $row;
+        }, $summary['instalments']);
+
+        return $summary;
     }
 
     /**

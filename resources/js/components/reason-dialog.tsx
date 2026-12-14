@@ -33,6 +33,8 @@ type ReasonDialogProps = {
         errors: Partial<Record<string, string>>;
     }) => ReactNode;
     danger?: boolean;
+    /** Hide the reason field when the change needs no explanation. */
+    askReason?: boolean;
 };
 
 /**
@@ -49,6 +51,7 @@ export default function ReasonDialog({
     initial,
     renderFields,
     danger = false,
+    askReason = true,
 }: ReasonDialogProps) {
     const form = useForm<Fields>({ ...initial, reason: '' });
 
@@ -92,33 +95,36 @@ export default function ReasonDialog({
                         errors: form.errors as Partial<Record<string, string>>,
                     })}
 
-                    <div className="grid gap-2">
-                        <label
-                            htmlFor="change-reason"
-                            className="text-small font-semibold"
-                        >
-                            Alasan
-                        </label>
-                        <textarea
-                            id="change-reason"
-                            value={String(form.data.reason ?? '')}
-                            onChange={(event) =>
-                                form.setData('reason', event.target.value)
-                            }
-                            maxLength={500}
-                            rows={3}
-                            required
-                            className={cn(reefInput, 'h-auto py-3')}
-                        />
-                        <p className="text-small text-ink-muted">
-                            Klien membaca alasan ini di riwayat proyek.
-                        </p>
-                        <InputError
-                            message={
-                                (form.errors as Record<string, string>).reason
-                            }
-                        />
-                    </div>
+                    {askReason && (
+                        <div className="grid gap-2">
+                            <label
+                                htmlFor="change-reason"
+                                className="text-small font-semibold"
+                            >
+                                Alasan
+                            </label>
+                            <textarea
+                                id="change-reason"
+                                value={String(form.data.reason ?? '')}
+                                onChange={(event) =>
+                                    form.setData('reason', event.target.value)
+                                }
+                                maxLength={500}
+                                rows={3}
+                                required
+                                className={cn(reefInput, 'h-auto py-3')}
+                            />
+                            <p className="text-small text-ink-muted">
+                                Klien membaca alasan ini di riwayat proyek.
+                            </p>
+                            <InputError
+                                message={
+                                    (form.errors as Record<string, string>)
+                                        .reason
+                                }
+                            />
+                        </div>
+                    )}
 
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>

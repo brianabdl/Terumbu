@@ -7,6 +7,7 @@ use App\Actions\Stages\ChangeStageStatus;
 use App\Enums\ActivityType;
 use App\Models\Instalment;
 use App\Models\Project;
+use App\Models\RevisionPin;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -33,7 +34,16 @@ class CancelInstalment
                 throw ValidationException::withMessages(['reason' => $project->status->isTerminal() ? (string) $project->stageWorkBlockedReason() : ChangeStageStatus::STALE]);
             }
 
+            if ($locked->payments()->valid()->exists()) {
+                throw ValidationException::withMessages(['reason' => 'Termin ini sudah ada pembayarannya. Batalkan pembayarannya dulu.']);
+            }
+
             $locked->update(['cancelled_at' => now(), 'cancel_reason' => $reason]);
+
+            // Cancelling a charge waives the extra work it was for (F05 §6).
+            if ($locked->revision_pin_id !== null) {
+                RevisionPin::query()->whereKey($locked->revision_pin_id)->update(['additional_work_outcome' => 'waived']);
+            }
 
             $this->recordActivity->handle($project, ActivityType::InstalmentCancelled, [
                 'label' => $locked->label,

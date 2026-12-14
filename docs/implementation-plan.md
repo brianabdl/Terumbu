@@ -584,16 +584,21 @@ right due date.
 
 Covers PAY-008–012, PAY-015, PAY-017 (Could, only if time), RVA-009.
 
-- [ ] `payments` table: record (owner and admin), amount ≤ unpaid balance,
-      date not in the future, method, reference, proof image; early payment
-      label.
-- [ ] Void with reason; voided rows stay visible, struck through.
-- [ ] Payment summary on the project page and in the tracker (*Dibayar*,
-      *Sisa* in the title block), with the records-only notice on every
-      payment screen.
-- [ ] Charging additional work creates a due instalment of kind additional
+- [x] `payments` table: record (owner and admin; also on a cancelled
+      project, since money already received must be written down), amount
+      ≤ unpaid balance checked with the project locked, date not in the
+      future, method, reference, proof image; early payment label.
+- [x] Void with reason; voided rows stay visible, struck through, with who
+      and why. The model refuses edits and deletes and no delete route
+      exists. Instalments with payments cannot be removed, cut or
+      cancelled (PAY-013).
+- [x] Payment summary on the project page and in the tracker (*Dibayar*,
+      *Sisa* in the title block, a *Pembayaran* section with proof
+      thumbnails and voided entries), with the records-only notice on every
+      payment screen. Staff names are not sent to the tracker.
+- [x] Charging additional work creates a due instalment of kind additional
       work outside the plan check; cancelling it waives the pin.
-- [ ] Tests: AC-F06-03 to AC-F06-05, AC-F05-03.
+- [x] Tests: AC-F06-03 to AC-F06-05, AC-F05-03.
 
 **Done when:** J4 passes.
 

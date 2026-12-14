@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Projects\CreateProject;
 use App\Enums\ActivityCategory;
 use App\Enums\InstalmentStatus;
+use App\Enums\PaymentMethod;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
 use App\Enums\ShareTemplate;
@@ -167,8 +168,11 @@ class ProjectController extends Controller
                 'cancel' => $request->user()->can('cancel', $project),
                 'workOnStages' => $request->user()->can('workOnStages', $project),
                 'managePayments' => $request->user()->can('managePayments', $project),
+                'recordPayments' => $request->user()->can('recordPayments', $project),
             ],
             'payments' => PaymentPlan::summary($project),
+            'paymentMethods' => PaymentMethod::options(),
+            'today' => Wib::today()->toDateString(),
             'maxPhotos' => StoreStageUpdateRequest::MAX_PHOTOS,
             'share' => $this->shareFor($project),
         ]);
