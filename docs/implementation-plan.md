@@ -66,7 +66,7 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | S19 | Cost estimate (Should) | M4 | S10 | Done | 2026-12-14 | 2026-12-14 | Claude | d142417 |
 | S20 | Studio dashboard | M5 | S15, S17, S18 | Done | 2026-12-14 | 2026-12-14 | Claude | b7fa3cf |
 | S21 | Verified track record (Should) | M5 | S08, S15 | Done | 2026-12-14 | 2026-12-14 | Claude | d8af726 |
-| S22 | Public pages | M5 | S09 | In progress | 2026-12-14 | | Claude | |
+| S22 | Public pages | M5 | S09 | Done | 2026-12-14 | 2026-12-14 | Claude | c27ff25; AC-F14-01 manual |
 | S23 | Demo content and judge access | M5 | S20, S22 | Todo | | | | |
 | S24 | Hardening, Shoulds and submission | M6 | S23 | Todo | | | | |
 
