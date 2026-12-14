@@ -69,6 +69,14 @@ class ProjectPolicy
         return $user->hasTeamPermission($project->team, TeamPermission::ManagePayments);
     }
 
+    /**
+     * Edit or hide a site update posted by someone else (03).
+     */
+    public function moderateSiteUpdates(User $user, Project $project): bool
+    {
+        return $project->isOpen() && $user->hasTeamPermission($project->team, TeamPermission::ModerateSiteUpdates);
+    }
+
     public function cancel(User $user, Project $project): bool
     {
         return $project->isOpen()

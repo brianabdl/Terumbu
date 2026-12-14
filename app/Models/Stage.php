@@ -146,7 +146,7 @@ class Stage extends Model
      */
     public function updates(): HasMany
     {
-        return $this->hasMany(StageUpdate::class)->latest()->orderByDesc('id');
+        return $this->hasMany(StageUpdate::class)->orderByDesc('happened_on')->orderByDesc('id');
     }
 
     /**

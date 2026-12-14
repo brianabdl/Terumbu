@@ -46,6 +46,9 @@ enum ActivityType: string
     case InstalmentCancelled = 'instalment.cancelled';
     case PaymentRecorded = 'payment.recorded';
     case PaymentVoided = 'payment.voided';
+    case SiteUpdatePosted = 'site_update.posted';
+    case SiteUpdateEdited = 'site_update.edited';
+    case SiteUpdateHidden = 'site_update.hidden';
 
     public function category(): ActivityCategory
     {
@@ -82,6 +85,9 @@ enum ActivityType: string
             self::InstalmentCancelled,
             self::PaymentRecorded,
             self::PaymentVoided => ActivityCategory::Payment,
+            self::SiteUpdatePosted,
+            self::SiteUpdateEdited,
+            self::SiteUpdateHidden => ActivityCategory::Site,
         };
     }
 
@@ -92,7 +98,8 @@ enum ActivityType: string
             self::TrackerOpened,
             self::WhatsappShareOpened,
             self::VersionDraftUploaded,
-            self::PinMessagePosted => false,
+            self::PinMessagePosted,
+            self::SiteUpdateHidden => false,
             default => true,
         };
     }
@@ -146,6 +153,10 @@ enum ActivityType: string
             self::InstalmentCancelled => "{$actorName} membatalkan termin {$data['label']}".self::reason($data),
             self::PaymentRecorded => "{$actorName} mencatat pembayaran ".Rupiah::format((int) $data['amount'])." untuk termin {$data['label']}",
             self::PaymentVoided => "{$actorName} membatalkan pembayaran ".Rupiah::format((int) $data['amount'])." untuk termin {$data['label']}".self::reason($data),
+            self::SiteUpdatePosted => "{$actorName} mengirim kabar lapangan untuk tahap {$data['stage']}"
+                .((int) ($data['photos'] ?? 0) > 0 ? " ({$data['photos']} foto)" : ''),
+            self::SiteUpdateEdited => "{$actorName} mengubah kabar lapangan tahap {$data['stage']}",
+            self::SiteUpdateHidden => "{$actorName} menyembunyikan kabar lapangan tahap {$data['stage']}".self::reason($data),
             self::AdditionalWorkDecided => match ($data['decision']) {
                 'waived' => "{$actorName} menggratiskan pekerjaan tambahan revisi #{$data['number']}",
                 'charged' => "{$actorName} menagih pekerjaan tambahan revisi #{$data['number']} sebesar ".Rupiah::format((int) ($data['amount'] ?? 0)),

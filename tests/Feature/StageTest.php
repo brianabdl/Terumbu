@@ -410,5 +410,5 @@ test('a stage update needs a note or a photo and at most 10 photos', function (a
     expect(StageUpdate::query()->count())->toBe(0);
 })->with([
     'empty' => [['note' => ''], 'note', 'Tulis catatan atau tambahkan foto.'],
-    'too many photos' => [fn () => ['photos' => array_map(fn () => UploadedFile::fake()->image('x.jpg', 10, 10), range(1, 11))], 'photos', 'Paling banyak 10 foto dalam satu kabar.'],
+    'too many photos' => [fn () => ['photos' => array_map(fn () => UploadedFile::fake()->image('x.jpg', 10, 10), range(1, 11))], 'photos', 'Maksimal 10 foto per kabar.'],
 ]);

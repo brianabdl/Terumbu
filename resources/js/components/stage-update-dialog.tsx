@@ -1,6 +1,5 @@
-import type { UrlMethodPair } from '@inertiajs/core';
-import { useForm } from '@inertiajs/react';
-import { ImagePlus, X } from 'lucide-react';
+import { router } from '@inertiajs/react';
+import { Check, CircleAlert, ImagePlus, RotateCw, X } from 'lucide-react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useRef, useState } from 'react';
 import InputError from '@/components/input-error';
@@ -17,49 +16,69 @@ import { Spinner } from '@/components/ui/spinner';
 import { reefButton } from '@/lib/reef-button';
 import { reefInput } from '@/lib/reef-input';
 import { shrinkImage } from '@/lib/shrink-image';
+import { firstError, sendForm } from '@/lib/upload';
 import { cn } from '@/lib/utils';
 
 const MAX_NOTE = 2000;
 
-type UpdateForm = {
-    note: string;
-    photos: File[];
-    taken_at: (string | null)[];
+type PhotoState = {
+    key: number;
+    file: File;
+    takenAt: string | null;
+    preview: string;
+    state: 'pending' | 'uploading' | 'done' | 'failed';
+    progress: number;
+    error: string | null;
 };
 
 type StageUpdateDialogProps = {
-    open: boolean;
-    onOpenChange: (open: boolean) => void;
     stageName: string;
+    /** Construction stages post site updates: a started stage and a photo. */
+    isSite: boolean;
     maxPhotos: number;
-    action: UrlMethodPair;
+    today: string;
+    createUrl: string;
+    photoUrl: (updateId: number) => string;
+    onClose: () => void;
 };
 
+let nextKey = 0;
+
 /**
- * Posts a note and photos on a stage for the client to see (STG-016,
- * STG-017). Photos are shrunk on the phone before they are sent, and the
- * note stays in the form if sending fails.
+ * Posts a note and photos on a stage (STG-016, SIT-001, SIT-006). The note
+ * is saved first, then each photo is sent alone with its own progress, so a
+ * weak connection loses nothing: a failed photo offers *Coba lagi* and the
+ * note stays.
  */
 export default function StageUpdateDialog({
-    open,
-    onOpenChange,
     stageName,
+    isSite,
     maxPhotos,
-    action,
+    today,
+    createUrl,
+    photoUrl,
+    onClose,
 }: StageUpdateDialogProps) {
-    const form = useForm<UpdateForm>({ note: '', photos: [], taken_at: [] });
-    const [previews, setPreviews] = useState<string[]>([]);
+    const [note, setNote] = useState('');
+    const [day, setDay] = useState(today);
+    const [photos, setPhotos] = useState<PhotoState[]>([]);
+    const [updateId, setUpdateId] = useState<number | null>(null);
+    const [busy, setBusy] = useState(false);
     const [preparing, setPreparing] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
     const input = useRef<HTMLInputElement>(null);
-    const errors = form.errors as Record<string, string | undefined>;
-    const photoError = Object.entries(errors).find(([key]) =>
-        key.startsWith('photos'),
-    )?.[1];
+
+    const patchPhoto = (key: number, changes: Partial<PhotoState>) =>
+        setPhotos((current) =>
+            current.map((photo) =>
+                photo.key === key ? { ...photo, ...changes } : photo,
+            ),
+        );
 
     const addPhotos = async (event: ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(event.target.files ?? []).slice(
             0,
-            maxPhotos - form.data.photos.length,
+            maxPhotos - photos.length,
         );
         event.target.value = '';
 
@@ -72,76 +91,175 @@ export default function StageUpdateDialog({
             files.map((file) => shrinkImage(file)),
         );
         setPreparing(false);
-
-        form.setData((data) => ({
-            ...data,
-            photos: [...data.photos, ...shrunk.map((photo) => photo.file)],
-            taken_at: [
-                ...data.taken_at,
-                ...shrunk.map((photo) => photo.takenAt),
-            ],
-        }));
-        setPreviews((current) => [
+        setPhotos((current) => [
             ...current,
-            ...shrunk.map((photo) => URL.createObjectURL(photo.file)),
+            ...shrunk.map((item): PhotoState => ({
+                key: nextKey++,
+                file: item.file,
+                takenAt: item.takenAt,
+                preview: URL.createObjectURL(item.file),
+                state: 'pending',
+                progress: 0,
+                error: null,
+            })),
         ]);
     };
 
-    const removePhoto = (position: number) => {
-        URL.revokeObjectURL(previews[position]);
-        form.setData((data) => ({
-            ...data,
-            photos: data.photos.filter((_, index) => index !== position),
-            taken_at: data.taken_at.filter((_, index) => index !== position),
-        }));
-        setPreviews((current) =>
-            current.filter((_, index) => index !== position),
+    const removePhoto = (key: number) => {
+        const photo = photos.find((item) => item.key === key);
+
+        if (photo) {
+            URL.revokeObjectURL(photo.preview);
+        }
+
+        setPhotos((current) => current.filter((item) => item.key !== key));
+    };
+
+    const uploadPhoto = async (id: number, photo: PhotoState) => {
+        patchPhoto(photo.key, { state: 'uploading', progress: 0, error: null });
+        const body = new FormData();
+        body.append('photo', photo.file);
+
+        if (photo.takenAt) {
+            body.append('taken_at', photo.takenAt);
+        }
+
+        const result = await sendForm(photoUrl(id), body, (progress) =>
+            patchPhoto(photo.key, { progress }),
         );
-    };
 
-    const reset = () => {
-        form.reset();
-        form.clearErrors();
-        previews.forEach((url) => URL.revokeObjectURL(url));
-        setPreviews([]);
-    };
-
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-        form.submit(action, {
-            forceFormData: true,
-            preserveScroll: true,
-            onSuccess: () => {
-                reset();
-                onOpenChange(false);
-            },
+        patchPhoto(photo.key, {
+            state: result.ok ? 'done' : 'failed',
+            progress: result.ok ? 100 : 0,
+            error: result.ok
+                ? null
+                : (firstError(result) ??
+                  'Foto belum terkirim. Periksa koneksi, lalu coba lagi.'),
         });
+
+        return result.ok;
     };
 
-    const full = form.data.photos.length >= maxPhotos;
+    const finish = () => {
+        photos.forEach((photo) => URL.revokeObjectURL(photo.preview));
+        router.reload({ onFinish: onClose });
+    };
+
+    const submit = async (event: FormEvent) => {
+        event.preventDefault();
+        setBusy(true);
+        setErrors({});
+
+        let id = updateId;
+
+        if (id === null) {
+            const body = new FormData();
+            body.append('note', note);
+            body.append('happened_on', day);
+            body.append('photo_count', String(photos.length));
+            const created = await sendForm(createUrl, body);
+
+            if (!created.ok || created.data.id === undefined) {
+                const fields = created.data.errors ?? {};
+                setErrors({
+                    note:
+                        fields.note?.[0] ??
+                        fields.photo_count?.[0] ??
+                        (created.status === 0 || created.status >= 500
+                            ? 'Kabar belum tersimpan. Periksa koneksi, lalu coba lagi. Catatan Anda tetap di sini.'
+                            : (created.data.message ?? '')),
+                    photos: fields.photos?.[0] ?? '',
+                    happened_on: fields.happened_on?.[0] ?? '',
+                });
+                setBusy(false);
+
+                return;
+            }
+
+            id = created.data.id;
+            setUpdateId(id);
+        }
+
+        const results: boolean[] = [];
+
+        for (const photo of photos.filter((item) => item.state !== 'done')) {
+            results.push(await uploadPhoto(id, photo));
+        }
+
+        setBusy(false);
+
+        if (results.every(Boolean)) {
+            finish();
+        }
+    };
+
+    const retry = async (photo: PhotoState) => {
+        if (updateId === null) {
+            return;
+        }
+
+        setBusy(true);
+        const ok = await uploadPhoto(updateId, photo);
+        setBusy(false);
+
+        if (
+            ok &&
+            photos.every(
+                (item) => item.key === photo.key || item.state === 'done',
+            )
+        ) {
+            finish();
+        }
+    };
+
+    const posted = updateId !== null;
+    const failed = photos.some((photo) => photo.state === 'failed');
+    const full = photos.length >= maxPhotos;
 
     return (
         <Dialog
-            open={open}
-            onOpenChange={(next) => {
-                if (!next && form.processing) {
+            open
+            onOpenChange={(open) => {
+                if (open || busy) {
                     return;
                 }
 
-                onOpenChange(next);
+                // The note is already saved once an update exists.
+                if (posted) {
+                    finish();
+                } else {
+                    onClose();
+                }
             }}
         >
-            <DialogContent className="rounded-sheet border-line">
+            <DialogContent className="max-h-[92svh] overflow-y-auto rounded-sheet border-line">
                 <form onSubmit={submit} className="grid gap-6">
                     <DialogHeader>
                         <DialogTitle className="text-heading font-bold">
-                            Tambah kabar
+                            {isSite ? 'Tambah kabar lapangan' : 'Tambah kabar'}
                         </DialogTitle>
                         <DialogDescription className="text-body text-ink-muted">
                             Untuk tahap {stageName}. Klien melihat catatan dan
                             foto ini di halaman proyeknya.
                         </DialogDescription>
                     </DialogHeader>
+
+                    {posted && (
+                        <p
+                            role="status"
+                            className="flex gap-3 rounded-panel bg-success-soft px-4 py-3 text-success"
+                        >
+                            <Check
+                                aria-hidden="true"
+                                className="mt-1 size-4 shrink-0"
+                            />
+                            <span>
+                                Catatan sudah tersimpan.
+                                {failed &&
+                                    ' Ada foto yang belum terkirim. Kirim ulang, atau selesai dan tambahkan lagi nanti.'}
+                            </span>
+                        </p>
+                    )}
 
                     <div className="grid gap-2">
                         <label
@@ -152,49 +270,140 @@ export default function StageUpdateDialog({
                         </label>
                         <textarea
                             id="update-note"
-                            value={form.data.note}
-                            onChange={(event) =>
-                                form.setData('note', event.target.value)
-                            }
+                            value={note}
+                            onChange={(event) => setNote(event.target.value)}
                             maxLength={MAX_NOTE}
                             rows={4}
+                            readOnly={posted}
                             placeholder="Pengukuran lahan selesai. Batas tanah sudah dipatok."
                             aria-invalid={errors.note ? true : undefined}
                             className={cn(reefInput, 'h-auto py-3')}
                         />
                         <p className="text-small text-ink-muted tabular-nums">
-                            {form.data.note.length} dari {MAX_NOTE} karakter
+                            {note.length} dari {MAX_NOTE} karakter
                         </p>
                         <InputError message={errors.note} />
                     </div>
 
+                    <div className="grid gap-2">
+                        <label
+                            htmlFor="update-day"
+                            className="text-small font-semibold"
+                        >
+                            Tanggal kejadian
+                        </label>
+                        <input
+                            id="update-day"
+                            type="date"
+                            max={today}
+                            value={day}
+                            onChange={(event) => setDay(event.target.value)}
+                            readOnly={posted}
+                            required
+                            className={cn(reefInput, 'w-48')}
+                        />
+                        <InputError message={errors.happened_on} />
+                    </div>
+
                     <fieldset className="grid gap-3">
                         <legend className="text-small font-semibold">
-                            Foto ({form.data.photos.length} dari {maxPhotos})
+                            Foto ({photos.length} dari {maxPhotos})
+                            {isSite && ', minimal satu'}
                         </legend>
 
-                        {previews.length > 0 && (
-                            <ul className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-                                {previews.map((url, position) => (
-                                    <li key={url} className="relative">
+                        {photos.length > 0 && (
+                            <ul className="grid gap-2">
+                                {photos.map((photo, position) => (
+                                    <li
+                                        key={photo.key}
+                                        className="flex items-center gap-3 rounded-panel border border-line p-2"
+                                    >
                                         <img
-                                            src={url}
+                                            src={photo.preview}
                                             alt={`Foto ${position + 1}`}
-                                            className="aspect-square w-full rounded-control bg-paper object-cover"
+                                            className="size-14 shrink-0 rounded-control bg-paper object-cover"
                                         />
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                removePhoto(position)
-                                            }
-                                            aria-label={`Hapus foto ${position + 1}`}
-                                            className="absolute -top-2 -right-2 flex size-8 items-center justify-center rounded-full border border-line-strong bg-white text-ink hover:bg-paper focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                                        >
-                                            <X
-                                                aria-hidden="true"
-                                                className="size-4"
-                                            />
-                                        </button>
+                                        <div className="grid min-w-0 flex-1 gap-1">
+                                            <p className="truncate text-small font-semibold">
+                                                Foto {position + 1}
+                                            </p>
+                                            {photo.state === 'uploading' && (
+                                                <div
+                                                    role="progressbar"
+                                                    aria-label={`Mengirim foto ${position + 1}`}
+                                                    aria-valuenow={
+                                                        photo.progress
+                                                    }
+                                                    aria-valuemin={0}
+                                                    aria-valuemax={100}
+                                                    className="h-1.5 overflow-hidden rounded-full bg-line"
+                                                >
+                                                    <div
+                                                        className="h-full bg-ink transition-[width] duration-150 ease-reef"
+                                                        style={{
+                                                            width: `${photo.progress}%`,
+                                                        }}
+                                                    />
+                                                </div>
+                                            )}
+                                            {photo.state === 'done' && (
+                                                <p className="flex items-center gap-1 text-small text-success">
+                                                    <Check
+                                                        aria-hidden="true"
+                                                        className="size-4"
+                                                    />
+                                                    Terkirim
+                                                </p>
+                                            )}
+                                            {photo.state === 'failed' && (
+                                                <p className="flex items-start gap-1 text-small text-danger">
+                                                    <CircleAlert
+                                                        aria-hidden="true"
+                                                        className="mt-0.5 size-4 shrink-0"
+                                                    />
+                                                    {photo.error}
+                                                </p>
+                                            )}
+                                            {photo.state === 'pending' &&
+                                                posted && (
+                                                    <p className="text-small text-ink-muted">
+                                                        Menunggu
+                                                    </p>
+                                                )}
+                                        </div>
+                                        {photo.state === 'failed' && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    void retry(photo)
+                                                }
+                                                disabled={busy}
+                                                className={reefButton({
+                                                    variant: 'outline',
+                                                    size: 'sm',
+                                                })}
+                                            >
+                                                <RotateCw aria-hidden="true" />
+                                                Coba lagi
+                                            </button>
+                                        )}
+                                        {photo.state === 'pending' &&
+                                            !busy &&
+                                            !posted && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        removePhoto(photo.key)
+                                                    }
+                                                    aria-label={`Hapus foto ${position + 1}`}
+                                                    className="flex size-11 items-center justify-center rounded-control hover:bg-paper"
+                                                >
+                                                    <X
+                                                        aria-hidden="true"
+                                                        className="size-4"
+                                                    />
+                                                </button>
+                                            )}
                                     </li>
                                 ))}
                             </ul>
@@ -207,63 +416,68 @@ export default function StageUpdateDialog({
                             multiple
                             onChange={addPhotos}
                             className="sr-only"
-                            id="update-photos"
                             tabIndex={-1}
+                            aria-hidden="true"
                         />
                         <button
                             type="button"
                             onClick={() => input.current?.click()}
-                            disabled={full || preparing}
-                            className={reefButton({
-                                variant: 'outline',
-                                className: 'w-fit',
-                            })}
+                            disabled={full || preparing || busy || posted}
+                            className={cn(
+                                reefButton({ variant: 'outline' }),
+                                'h-16 w-full border-dashed',
+                            )}
                         >
                             {preparing ? (
                                 <Spinner />
                             ) : (
                                 <ImagePlus aria-hidden="true" />
                             )}
-                            {preparing ? 'Menyiapkan foto' : 'Pilih foto'}
+                            {preparing ? 'Menyiapkan foto' : 'Tambah foto'}
                         </button>
-                        <InputError message={photoError} />
+                        <InputError message={errors.photos} />
                     </fieldset>
 
-                    {form.progress && (
-                        <div
-                            role="progressbar"
-                            aria-label="Mengirim kabar"
-                            aria-valuenow={form.progress.percentage ?? 0}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            className="h-1.5 overflow-hidden rounded-full bg-line"
-                        >
-                            <div
-                                className="h-full bg-ink transition-[width] duration-150 ease-reef"
-                                style={{
-                                    width: `${form.progress.percentage ?? 0}%`,
-                                }}
-                            />
-                        </div>
-                    )}
-
                     <DialogFooter className="gap-2">
-                        <DialogClose asChild>
+                        {posted && !busy ? (
                             <button
                                 type="button"
+                                onClick={finish}
                                 className={reefButton({ variant: 'outline' })}
-                                disabled={form.processing}
                             >
-                                Batal
+                                Selesai
                             </button>
-                        </DialogClose>
+                        ) : (
+                            <DialogClose asChild>
+                                <button
+                                    type="button"
+                                    className={reefButton({
+                                        variant: 'outline',
+                                    })}
+                                    disabled={busy}
+                                >
+                                    Batal
+                                </button>
+                            </DialogClose>
+                        )}
                         <button
                             type="submit"
                             className={reefButton()}
-                            disabled={form.processing || preparing}
+                            disabled={
+                                busy ||
+                                preparing ||
+                                (posted &&
+                                    !photos.some(
+                                        (photo) => photo.state !== 'done',
+                                    ))
+                            }
                         >
-                            {form.processing && <Spinner />}
-                            Tambahkan kabar
+                            {busy && <Spinner />}
+                            {posted
+                                ? 'Kirim foto yang tersisa'
+                                : isSite
+                                  ? 'Kirim kabar'
+                                  : 'Tambahkan kabar'}
                         </button>
                     </DialogFooter>
                 </form>

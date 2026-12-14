@@ -21,7 +21,9 @@ class StoreStageUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'note' => ['nullable', 'required_without:photos', 'string', 'max:'.self::MAX_NOTE],
+            'note' => ['nullable', 'required_without_all:photos,photo_count', 'string', 'max:'.self::MAX_NOTE],
+            'happened_on' => ['nullable', 'date_format:Y-m-d'],
+            'photo_count' => ['nullable', 'integer', 'min:0', 'max:'.self::MAX_PHOTOS],
             'photos' => ['nullable', 'array', 'max:'.self::MAX_PHOTOS],
             'photos.*' => PrivateFiles::imageRules(),
             'taken_at' => ['nullable', 'array'],
@@ -43,9 +45,11 @@ class StoreStageUpdateRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'note.required_without' => 'Tulis catatan atau tambahkan foto.',
+            'note.required_without_all' => 'Tulis catatan atau tambahkan foto.',
+            'happened_on.date_format' => 'Tanggal kabar tidak valid.',
             'note.max' => 'Catatan paling panjang '.number_format(self::MAX_NOTE, thousands_separator: '.').' karakter.',
-            'photos.max' => 'Paling banyak '.self::MAX_PHOTOS.' foto dalam satu kabar.',
+            'photos.max' => 'Maksimal '.self::MAX_PHOTOS.' foto per kabar.',
+            'photo_count.max' => 'Maksimal '.self::MAX_PHOTOS.' foto per kabar.',
         ];
     }
 }

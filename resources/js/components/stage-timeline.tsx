@@ -1,4 +1,4 @@
-import { Check, Circle, Dot, Hand, Lock } from 'lucide-react';
+import { Check, Circle, Dot, EyeOff, Hand, Lock } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
@@ -31,6 +31,10 @@ type StageTimelineProps = {
     stages: ProjectStage[];
     /** What the viewer can do on a stage, shown under its details. */
     actions?: (stage: ProjectStage) => ReactNode;
+    /** Whether a stage lists its updates here; the tracker lists site updates apart. */
+    showUpdates?: (stage: ProjectStage) => boolean;
+    /** Studio buttons under one update: edit and hide (SIT-004, SIT-005). */
+    updateActions?: (stage: ProjectStage, update: StageUpdateItem) => ReactNode;
 };
 
 /**
@@ -39,7 +43,12 @@ type StageTimelineProps = {
  * photos posted on it. The studio passes its actions; the tracker will pass
  * the client's.
  */
-export default function StageTimeline({ stages, actions }: StageTimelineProps) {
+export default function StageTimeline({
+    stages,
+    actions,
+    showUpdates,
+    updateActions,
+}: StageTimelineProps) {
     return (
         <ol className="grid">
             {stages.map((stage, position) => (
@@ -49,6 +58,8 @@ export default function StageTimeline({ stages, actions }: StageTimelineProps) {
                     last={position === stages.length - 1}
                     nextDone={stages[position + 1]?.status === 'completed'}
                     actions={actions?.(stage)}
+                    showUpdates={showUpdates?.(stage) ?? true}
+                    updateActions={updateActions}
                 />
             ))}
         </ol>
@@ -82,11 +93,15 @@ function StageStep({
     last,
     nextDone,
     actions,
+    showUpdates,
+    updateActions,
 }: {
     stage: ProjectStage;
     last: boolean;
     nextDone: boolean;
     actions: ReactNode;
+    showUpdates: boolean;
+    updateActions?: (stage: ProjectStage, update: StageUpdateItem) => ReactNode;
 }) {
     const marker = markers[stage.status];
     const Icon = marker.icon;
@@ -96,6 +111,8 @@ function StageStep({
         stage.dueDate &&
             stage.status !== 'completed' &&
             `Tenggat ${formatDate(stage.dueDate)}`,
+        stage.latestUpdateOn &&
+            `Kabar terakhir ${formatDate(stage.latestUpdateOn)}`,
         stage.startedAt && `Mulai ${formatDate(stage.startedAt)}`,
         stage.completedAt &&
             `${stage.requiresApproval ? 'Disetujui' : 'Selesai'} ${formatDate(stage.completedAt)}`,
@@ -184,17 +201,25 @@ function StageStep({
 
                 {actions}
 
-                {stage.updates.length > 0 && <StageUpdates stage={stage} />}
+                {showUpdates && stage.updates.length > 0 && (
+                    <StageUpdates stage={stage} actions={updateActions} />
+                )}
             </div>
         </li>
     );
 }
 
-function StageUpdates({ stage }: { stage: ProjectStage }) {
+export function StageUpdates({
+    stage,
+    actions,
+    limit = UPDATES_SHOWN,
+}: {
+    stage: ProjectStage;
+    actions?: (stage: ProjectStage, update: StageUpdateItem) => ReactNode;
+    limit?: number;
+}) {
     const [showAll, setShowAll] = useState(false);
-    const shown = showAll
-        ? stage.updates
-        : stage.updates.slice(0, UPDATES_SHOWN);
+    const shown = showAll ? stage.updates : stage.updates.slice(0, limit);
     const hidden = stage.updates.length - shown.length;
 
     return (
@@ -205,21 +230,21 @@ function StageUpdates({ stage }: { stage: ProjectStage }) {
                         key={update.id}
                         update={update}
                         stageName={stage.name}
+                        actions={actions?.(stage, update)}
                     />
                 ))}
             </ul>
-            {(hidden > 0 || showAll) &&
-                stage.updates.length > UPDATES_SHOWN && (
-                    <button
-                        type="button"
-                        onClick={() => setShowAll(!showAll)}
-                        className="w-fit text-small font-semibold text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink"
-                    >
-                        {showAll
-                            ? 'Tampilkan kabar terbaru saja'
-                            : `Lihat semua kabar (${stage.updates.length})`}
-                    </button>
-                )}
+            {(hidden > 0 || showAll) && stage.updates.length > limit && (
+                <button
+                    type="button"
+                    onClick={() => setShowAll(!showAll)}
+                    className="w-fit text-small font-semibold text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink"
+                >
+                    {showAll
+                        ? 'Tampilkan kabar terbaru saja'
+                        : `Lihat semua kabar (${stage.updates.length})`}
+                </button>
+            )}
         </div>
     );
 }
@@ -227,23 +252,47 @@ function StageUpdates({ stage }: { stage: ProjectStage }) {
 function UpdateEntry({
     update,
     stageName,
+    actions,
 }: {
     update: StageUpdateItem;
     stageName: string;
+    actions?: ReactNode;
 }) {
     const [open, setOpen] = useState<number | null>(null);
+    const [history, setHistory] = useState(false);
     const alt = update.note
         ? update.note.slice(0, 120)
         : `Foto kabar tahap ${stageName}`;
 
     return (
-        <li className="grid gap-3 rounded-panel border border-line bg-white p-4">
+        <li
+            className={cn(
+                'grid gap-3 rounded-panel border border-line p-4',
+                update.hidden ? 'bg-paper' : 'bg-white',
+            )}
+        >
             <p className="text-small text-ink-muted">
                 <span className="font-semibold text-ink">
                     {update.authorName}
                 </span>
-                , {formatDateTime(update.postedAt)}
+                , {formatDate(update.happenedOn)}
+                {update.editedAt && (
+                    <span className="ml-2 rounded-full bg-paper px-2 py-0.5 font-semibold text-ink-muted ring-1 ring-line">
+                        Diubah
+                    </span>
+                )}
             </p>
+            {update.hidden && (
+                <p className="flex items-start gap-2 text-small font-semibold text-ink-muted">
+                    <EyeOff
+                        aria-hidden="true"
+                        className="mt-0.5 size-4 shrink-0"
+                    />
+                    Disembunyikan dari klien
+                    {update.hidden.by && ` oleh ${update.hidden.by}`}
+                    {update.hidden.reason && `: ${update.hidden.reason}`}
+                </p>
+            )}
             {update.note && (
                 <p className="whitespace-pre-line">{update.note}</p>
             )}
@@ -268,12 +317,50 @@ function UpdateEntry({
                     ))}
                 </ul>
             )}
+            {update.edits && update.edits.length > 0 && (
+                <div className="grid gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setHistory(!history)}
+                        aria-expanded={history}
+                        className="w-fit text-small font-semibold text-ink-muted underline decoration-line-strong underline-offset-4"
+                    >
+                        Riwayat perubahan ({update.edits.length})
+                    </button>
+                    {history && (
+                        <ul className="grid gap-2 text-small text-ink-muted">
+                            {update.edits.map((edit) => (
+                                <li
+                                    key={edit.at}
+                                    className="rounded-control bg-paper px-3 py-2"
+                                >
+                                    <span className="font-semibold text-ink">
+                                        {edit.editor}
+                                    </span>
+                                    , {formatDateTime(edit.at)}
+                                    {edit.previousNote && (
+                                        <>
+                                            {' '}
+                                            Sebelumnya: &ldquo;
+                                            {edit.previousNote}&rdquo;
+                                        </>
+                                    )}
+                                    {edit.photosRemoved > 0 && (
+                                        <> {edit.photosRemoved} foto dihapus.</>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
+            )}
+            {actions}
             <PhotoViewer
                 photos={update.photos}
                 index={open}
                 onIndexChange={setOpen}
                 alt={alt}
-                title={`Kabar tahap ${stageName}, ${formatDateTime(update.postedAt)}`}
+                title={`Kabar tahap ${stageName}, ${formatDate(update.happenedOn)}`}
             />
         </li>
     );

@@ -47,8 +47,20 @@ export type StageUpdateItem = {
     id: number;
     authorName: string;
     note: string | null;
+    /** The day it happened, which may differ from the day it was posted. */
+    happenedOn: string;
     postedAt: string;
+    editedAt: string | null;
     photos: StagePhoto[];
+    /** Studio side only. */
+    canEdit?: boolean;
+    hidden?: { reason: string | null; by: string | null } | null;
+    edits?: {
+        editor: string;
+        at: string;
+        previousNote: string | null;
+        photosRemoved: number;
+    }[];
 };
 
 export type ProjectStage = {
@@ -70,6 +82,8 @@ export type ProjectStage = {
     revisionNote: string | null;
     /** Design versions sent to the client so far (F04). */
     publishedVersions: number;
+    /** The day of the newest visible update (SIT-007). */
+    latestUpdateOn: string | null;
     /** What the client confirms, while the stage awaits approval (STG-011). */
     approvalStatement: string | null;
     updates: StageUpdateItem[];

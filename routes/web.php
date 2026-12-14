@@ -89,6 +89,9 @@ Route::prefix('{current_team}')
                 Route::post('projects/{project}/stages/{stage}/complete', 'complete')->name('stages.complete');
                 Route::post('projects/{project}/stages/{stage}/submit', 'submit')->name('stages.submit');
                 Route::post('projects/{project}/stages/{stage}/updates', 'storeUpdate')->name('stages.updates.store');
+                Route::post('projects/{project}/stages/{stage}/updates/{update}/photos', 'storePhoto')->name('stages.updates.photos.store');
+                Route::patch('projects/{project}/stages/{stage}/updates/{update}', 'updateUpdate')->name('stages.updates.update');
+                Route::post('projects/{project}/stages/{stage}/updates/{update}/hide', 'hide')->name('stages.updates.hide');
             });
 
             Route::controller(DesignVersionController::class)->group(function () {

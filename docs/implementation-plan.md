@@ -606,16 +606,19 @@ Covers PAY-008–012, PAY-015, PAY-017 (Could, only if time), RVA-009.
 
 Covers SIT-001–003, SIT-006, SIT-008, SIT-004/005/007 (Should).
 
-- [ ] Extend stage updates for construction stages: happened-on date (not in
-      the future), 1–10 photos.
-- [ ] Mobile composer: photos upload one by one with progress and *Coba
-      lagi*, the note is never lost.
-- [ ] Tracker *Kabar lapangan* grouped by construction stage, newest first,
+- [x] Extend stage updates for construction stages: happened-on date (not in
+      the future), 1–10 photos, started stage required; `site_update.*`
+      events.
+- [x] Mobile composer: the note is saved first, then each photo uploads
+      alone with its own progress and *Coba lagi*; the note is never lost.
+- [x] Tracker *Kabar lapangan* grouped by construction stage, newest first,
       full-screen photos with alt text from the note.
-- [ ] Edit with history (*Diubah*) and hide with reason (Should); latest
-      update date per stage (Should).
-- [ ] Share button `site_update`.
-- [ ] Tests: AC-F08-01 (server part), AC-F08-02, AC-F08-03.
+- [x] Edit with history (*Diubah*, earlier note kept with editor and time)
+      and hide with reason (Should); latest update date per stage (Should).
+      The dashboard flag for stages without an update comes with S20.
+- [x] Share button `site_update`.
+- [x] Tests: AC-F08-01 (server part), AC-F08-02, AC-F08-03. The weak-connection
+      composer itself needs a check on a real phone.
 
 **Done when:** J5 steps 1–3 pass on a phone.
 

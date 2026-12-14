@@ -7,7 +7,7 @@ import DeviceProjectList from '@/components/device-project-list';
 import type { DeviceProject } from '@/components/device-project-list';
 import ReefMeter from '@/components/reef-meter';
 import StageDecisionSheet from '@/components/stage-decision-sheet';
-import StageTimeline from '@/components/stage-timeline';
+import StageTimeline, { StageUpdates } from '@/components/stage-timeline';
 import StatusBadge from '@/components/status-badge';
 import StudioMark from '@/components/studio-mark';
 import { formatDate, formatRupiah } from '@/lib/format';
@@ -83,6 +83,9 @@ export default function TrackerShow({
 }: Props) {
     const [decision, setDecision] = useState<Decision | null>(null);
     const running = project.status === 'active';
+    const siteStages = stages.filter(
+        (stage) => stage.kind === 'construction' && stage.updates.length > 0,
+    );
     const nextStage =
         nextAction?.type === 'stage_approval'
             ? stages.find((stage) => stage.id === nextAction.stageId)
@@ -313,7 +316,11 @@ export default function TrackerShow({
                     >
                         Tahap
                     </h2>
-                    <StageTimeline stages={stages} actions={stageActions} />
+                    <StageTimeline
+                        stages={stages}
+                        actions={stageActions}
+                        showUpdates={(stage) => stage.kind !== 'construction'}
+                    />
                 </section>
 
                 {payments.instalments.length > 0 && (
@@ -332,6 +339,30 @@ export default function TrackerShow({
                             Terumbu hanya mencatat pembayaran. Uang tidak
                             diproses di aplikasi ini.
                         </p>
+                    </section>
+                )}
+
+                {siteStages.length > 0 && (
+                    <section
+                        aria-labelledby="site-heading"
+                        className="rounded-sheet border border-line bg-white p-5 sm:p-8"
+                    >
+                        <h2
+                            id="site-heading"
+                            className="mb-6 text-heading font-bold"
+                        >
+                            Kabar lapangan
+                        </h2>
+                        <div className="grid gap-8">
+                            {siteStages.map((stage) => (
+                                <div key={stage.id} className="grid gap-3">
+                                    <h3 className="font-semibold">
+                                        {stage.name}
+                                    </h3>
+                                    <StageUpdates stage={stage} limit={3} />
+                                </div>
+                            ))}
+                        </div>
                     </section>
                 )}
 

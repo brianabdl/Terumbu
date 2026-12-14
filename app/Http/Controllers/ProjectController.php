@@ -150,7 +150,7 @@ class ProjectController extends Controller
                 'clientLastSeenAt' => $project->trackerSessions()->whereNotNull('last_seen_at')
                     ->latest('last_seen_at')->first()?->last_seen_at?->toIso8601String(),
             ],
-            'stages' => StageTimeline::for($project),
+            'stages' => StageTimeline::for($project, $request->user()),
             'history' => $project->activityEvents()
                 ->when($category, fn (Builder|HasMany $query) => $query->where('category', $category))
                 ->newestFirst()
@@ -169,6 +169,7 @@ class ProjectController extends Controller
                 'workOnStages' => $request->user()->can('workOnStages', $project),
                 'managePayments' => $request->user()->can('managePayments', $project),
                 'recordPayments' => $request->user()->can('recordPayments', $project),
+                'moderateSiteUpdates' => $request->user()->can('moderateSiteUpdates', $project),
             ],
             'payments' => PaymentPlan::summary($project),
             'paymentMethods' => PaymentMethod::options(),
@@ -216,6 +217,18 @@ class ProjectController extends Controller
                     'stageId' => $stage->id,
                     'label' => 'Kirim ke klien',
                     'text' => ShareMessage::text(ShareTemplate::ApprovalNeeded, $project, ['stage' => $stage->name]),
+                ];
+            }
+        }
+
+        foreach ($project->stages as $stage) {
+            if ($stage->kind === StageKind::Construction && $stage->updates()->visibleToClient()->exists()) {
+                $messages[] = [
+                    'key' => "site_update:{$stage->id}",
+                    'template' => ShareTemplate::SiteUpdate->value,
+                    'stageId' => $stage->id,
+                    'label' => 'Kirim kabar ke klien',
+                    'text' => ShareMessage::text(ShareTemplate::SiteUpdate, $project, ['stage' => $stage->name]),
                 ];
             }
         }

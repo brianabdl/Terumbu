@@ -19,6 +19,7 @@ import InstalmentList from '@/components/instalment-list';
 import RecordPaymentDialog from '@/components/record-payment-dialog';
 import ShareButton from '@/components/share-dialog';
 import StageTimeline from '@/components/stage-timeline';
+import EditUpdateDialog from '@/components/edit-update-dialog';
 import StageUpdateDialog from '@/components/stage-update-dialog';
 import {
     Dialog,
@@ -58,7 +59,12 @@ import {
     voidMethod as voidPayment,
 } from '@/routes/payments';
 import { complete, design, start, submit } from '@/routes/stages';
-import { store as storeUpdate } from '@/routes/stages/updates';
+import {
+    hide as hideUpdate,
+    store as storeUpdate,
+    update as updateUpdate,
+} from '@/routes/stages/updates';
+import { store as storeUpdatePhoto } from '@/routes/stages/updates/photos';
 import type {
     Option,
     Paginated,
@@ -67,6 +73,7 @@ import type {
     PaymentSummary,
     ProjectStage,
     ShareMessage,
+    StageUpdateItem,
     TimelineItem,
 } from '@/types';
 
@@ -83,6 +90,7 @@ type Props = {
         workOnStages: boolean;
         managePayments: boolean;
         recordPayments: boolean;
+        moderateSiteUpdates: boolean;
     };
     maxPhotos: number;
     share: { number: string; messages: ShareMessage[] };
@@ -187,6 +195,14 @@ export default function ProjectShow({
     const [cancellingInstalment, setCancellingInstalment] = useState<
         number | null
     >(null);
+    const [editingUpdate, setEditingUpdate] = useState<{
+        stage: number;
+        update: StageUpdateItem;
+    } | null>(null);
+    const [hidingUpdate, setHidingUpdate] = useState<{
+        stage: number;
+        update: number;
+    } | null>(null);
     const [recording, setRecording] = useState<InstalmentRow | null>(null);
     const [voiding, setVoiding] = useState<{
         instalment: number;
@@ -214,13 +230,20 @@ export default function ProjectShow({
                   ? 'Kirim desain ke klien dari halaman desain tahap ini.'
                   : null;
 
-        const stageShare = share.messages.find(
+        const siteNotStarted =
+            stage.kind === 'construction' && stage.status === 'pending';
+        const stageShares = share.messages.filter(
             (message) => message.stageId === stage.id,
         );
 
         return (
             <div className="grid gap-3">
                 {hint && <p className="text-small text-ink-muted">{hint}</p>}
+                {siteNotStarted && (
+                    <p className="text-small text-ink-muted">
+                        Mulai tahap ini dulu untuk menambah kabar lapangan.
+                    </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                     {action && (
                         <button
@@ -240,6 +263,7 @@ export default function ProjectShow({
                     <button
                         type="button"
                         onClick={() => setUpdateStage(stage)}
+                        disabled={siteNotStarted}
                         className={reefButton({
                             variant: 'outline',
                             size: 'sm',
@@ -260,13 +284,14 @@ export default function ProjectShow({
                             Buka desain
                         </Link>
                     )}
-                    {stageShare && (
+                    {stageShares.map((message) => (
                         <ShareButton
-                            message={stageShare}
+                            key={message.key}
+                            message={message}
                             number={share.number}
                             route={route}
                         />
-                    )}
+                    ))}
                 </div>
             </div>
         );
@@ -430,7 +455,51 @@ export default function ProjectShow({
                         </Link>
                     )}
                 </div>
-                <StageTimeline stages={stages} actions={renderStageActions} />
+                <StageTimeline
+                    stages={stages}
+                    actions={renderStageActions}
+                    updateActions={(stage, update) =>
+                        update.canEdit ||
+                        (can.moderateSiteUpdates && !update.hidden) ? (
+                            <div className="flex flex-wrap gap-2">
+                                {update.canEdit && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setEditingUpdate({
+                                                stage: stage.id,
+                                                update,
+                                            })
+                                        }
+                                        className={reefButton({
+                                            variant: 'outline',
+                                            size: 'sm',
+                                        })}
+                                    >
+                                        Ubah
+                                    </button>
+                                )}
+                                {can.moderateSiteUpdates && !update.hidden && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setHidingUpdate({
+                                                stage: stage.id,
+                                                update: update.id,
+                                            })
+                                        }
+                                        className={reefButton({
+                                            variant: 'outline',
+                                            size: 'sm',
+                                        })}
+                                    >
+                                        Sembunyikan
+                                    </button>
+                                )}
+                            </div>
+                        ) : null
+                    }
+                />
             </section>
 
             <section aria-labelledby="payments-heading" className="mt-12">
@@ -753,11 +822,50 @@ export default function ProjectShow({
 
             {can.workOnStages && updateStage && (
                 <StageUpdateDialog
-                    open
-                    onOpenChange={(open) => !open && setUpdateStage(null)}
                     stageName={updateStage.name}
+                    isSite={updateStage.kind === 'construction'}
                     maxPhotos={maxPhotos}
-                    action={storeUpdate({ ...route, stage: updateStage.id })}
+                    today={today}
+                    createUrl={
+                        storeUpdate({ ...route, stage: updateStage.id }).url
+                    }
+                    photoUrl={(id) =>
+                        storeUpdatePhoto({
+                            ...route,
+                            stage: updateStage.id,
+                            update: id,
+                        }).url
+                    }
+                    onClose={() => setUpdateStage(null)}
+                />
+            )}
+
+            {editingUpdate && (
+                <EditUpdateDialog
+                    update={editingUpdate.update}
+                    today={today}
+                    action={updateUpdate({
+                        ...route,
+                        stage: editingUpdate.stage,
+                        update: editingUpdate.update.id,
+                    })}
+                    onClose={() => setEditingUpdate(null)}
+                />
+            )}
+
+            {hidingUpdate && (
+                <ReasonDialog
+                    open
+                    onOpenChange={(open) => !open && setHidingUpdate(null)}
+                    title="Sembunyikan kabar ini dari klien?"
+                    description="Kabar hilang dari halaman klien, tetapi tetap ada di tampilan studio beserta alasannya."
+                    confirmLabel="Sembunyikan kabar"
+                    action={hideUpdate({
+                        ...route,
+                        stage: hidingUpdate.stage,
+                        update: hidingUpdate.update,
+                    })}
+                    danger
                 />
             )}
 
