@@ -61,7 +61,7 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | S14 | Revision pins and discussions | M3 | S13, S10 | Done | 2026-12-14 | 2026-12-14 | Claude | 5d427ae; AC-F04-07 manual check open |
 | S15 | Revision allowance | M3 | S14 | Done | 2026-12-14 | 2026-12-14 | Claude | bb0dcc7; charge in S17 |
 | S16 | Payment plan and instalments | M4 | S08 | Done | 2026-12-14 | 2026-12-14 | Claude | 5709eee |
-| S17 | Payments and additional-work charges | M4 | S16, S15 | Todo | | | | |
+| S17 | Payments and additional-work charges | M4 | S16, S15 | In progress | 2026-12-14 | | Claude | |
 | S18 | Site progress | M4 | S08, S10 | Todo | | | | |
 | S19 | Cost estimate (Should) | M4 | S10 | Todo | | | | |
 | S20 | Studio dashboard | M5 | S15, S17, S18 | Todo | | | | |
