@@ -223,6 +223,16 @@ class Project extends Model
     }
 
     /**
+     * The payment plan in order, cancelled instalments included (F06).
+     *
+     * @return HasMany<Instalment, $this>
+     */
+    public function instalments(): HasMany
+    {
+        return $this->hasMany(Instalment::class)->orderBy('position');
+    }
+
+    /**
      * @return HasMany<ActivityEvent, $this>
      */
     public function activityEvents(): HasMany

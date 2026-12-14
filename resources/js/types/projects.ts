@@ -100,4 +100,36 @@ export type ShareMessage = {
     stageId: number | null;
     label: string;
     text: string;
+    instalmentId?: number;
+};
+
+export type InstalmentRow = {
+    id: number;
+    position: number;
+    label: string;
+    amount: number;
+    kind: 'planned' | 'additional_work';
+    stageId: number | null;
+    stageName: string | null;
+    termDays: number;
+    status:
+        | 'scheduled'
+        | 'due'
+        | 'overdue'
+        | 'partially_paid'
+        | 'paid'
+        | 'cancelled';
+    statusLabel: string;
+    dueDate: string | null;
+    cancelReason: string | null;
+};
+
+export type PaymentSummary = {
+    value: number;
+    planTotal: number;
+    paid: number;
+    dueNow: number;
+    remaining: number;
+    shortfall: number;
+    instalments: InstalmentRow[];
 };

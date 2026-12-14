@@ -52,6 +52,14 @@ class ProjectPolicy
         return $project->isOpen() && $user->hasTeamPermission($project->team, TeamPermission::ManageRevisions);
     }
 
+    /**
+     * Edit the payment plan; later also record and void payments (D-017).
+     */
+    public function managePayments(User $user, Project $project): bool
+    {
+        return $project->isOpen() && $user->hasTeamPermission($project->team, TeamPermission::ManagePayments);
+    }
+
     public function cancel(User $user, Project $project): bool
     {
         return $project->isOpen()

@@ -3,6 +3,7 @@
 namespace App\Actions\Stages;
 
 use App\Actions\Activity\RecordActivity;
+use App\Actions\Payments\MarkInstalmentsDue;
 use App\Actions\Projects\CompleteFinishedProject;
 use App\Enums\ActivityType;
 use App\Enums\DesignVersionStatus;
@@ -35,6 +36,7 @@ class ChangeStageStatus
     public function __construct(
         private RecordActivity $recordActivity,
         private CompleteFinishedProject $completeFinishedProject,
+        private MarkInstalmentsDue $markInstalmentsDue,
     ) {
         //
     }
@@ -166,6 +168,7 @@ class ChangeStageStatus
                 'statement' => $seenStatement,
                 'version' => $version?->number,
             ]));
+            $this->markInstalmentsDue->handle($project);
             $this->completeFinishedProject->handle($project);
 
             return $approval;

@@ -41,6 +41,9 @@ enum ActivityType: string
     case AllowanceChanged = 'allowance.changed';
     case AdditionalWorkFlagged = 'additional_work.flagged';
     case AdditionalWorkDecided = 'additional_work.decided';
+    case PaymentPlanChanged = 'payment_plan.changed';
+    case InstalmentDue = 'instalment.due';
+    case InstalmentCancelled = 'instalment.cancelled';
 
     public function category(): ActivityCategory
     {
@@ -72,6 +75,9 @@ enum ActivityType: string
             self::AllowanceChanged,
             self::AdditionalWorkFlagged,
             self::AdditionalWorkDecided => ActivityCategory::Design,
+            self::PaymentPlanChanged,
+            self::InstalmentDue,
+            self::InstalmentCancelled => ActivityCategory::Payment,
         };
     }
 
@@ -131,6 +137,9 @@ enum ActivityType: string
             self::PinMessagePosted => "{$actorName} membalas revisi #{$data['number']}",
             self::AllowanceChanged => "{$actorName} mengubah jatah revisi {$data['stage']} dari {$data['old']} ke {$data['new']} putaran".self::reason($data),
             self::AdditionalWorkFlagged => "Revisi #{$data['number']} dicatat sebagai pekerjaan tambahan karena jatah revisi {$data['stage']} sudah habis",
+            self::PaymentPlanChanged => "{$actorName} mengubah rencana pembayaran: ".self::paymentPlanChanges($data),
+            self::InstalmentDue => "Termin {$data['label']} sebesar ".Rupiah::format((int) $data['amount']).' jatuh tempo '.self::date($data['due_date']),
+            self::InstalmentCancelled => "{$actorName} membatalkan termin {$data['label']}".self::reason($data),
             self::AdditionalWorkDecided => match ($data['decision']) {
                 'waived' => "{$actorName} menggratiskan pekerjaan tambahan revisi #{$data['number']}",
                 'declined' => "{$actorName} menolak pekerjaan tambahan revisi #{$data['number']}".self::reason($data),
@@ -138,6 +147,24 @@ enum ActivityType: string
             },
             self::WhatsappShareOpened => "{$actorName} membuka pesan WhatsApp ".(ShareTemplate::tryFrom((string) ($data['template'] ?? ''))?->label() ?? 'untuk klien'),
         };
+    }
+
+    /**
+     * `menambah Uang muka; mengubah jumlah Termin 2; menghapus Pelunasan`.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function paymentPlanChanges(array $data): string
+    {
+        $changes = [];
+
+        foreach (['added' => 'menambah', 'changed' => 'mengubah', 'removed' => 'menghapus'] as $key => $verb) {
+            if (! empty($data[$key])) {
+                $changes[] = "{$verb} ".implode(', ', (array) $data[$key]);
+            }
+        }
+
+        return $changes === [] ? 'menyeimbangkan jumlah' : implode('; ', $changes);
     }
 
     /**

@@ -53,6 +53,7 @@ class UpdateProjectStages
             $this->ensureKnown($stages, $keptIds);
             $removed = $stages->except($keptIds->all());
             $this->ensureRemovable($removed);
+            $this->ensureLinkedStagesStayGated($locked, $rows, $removed);
             $this->ensureStartedOrderKept($stages, $keptIds);
 
             $changes = ['added' => [], 'removed' => $removed->pluck('name')->values()->all(), 'renamed' => [], 'changed' => [], 'due_dates' => 0];
@@ -169,6 +170,29 @@ class UpdateProjectStages
                 throw ValidationException::withMessages([
                     'stages' => "Tahap \"{$stage->name}\" sudah punya kabar untuk klien, jadi tidak bisa dihapus.",
                 ]);
+            }
+        }
+    }
+
+    /**
+     * A stage that triggers an instalment must stay approval-gated and
+     * cannot be removed (STG-009, D-004).
+     *
+     * @param  array<int, array{id?: int|null, requires_approval?: bool}>  $rows
+     * @param  Collection<int, Stage>  $removed
+     */
+    private function ensureLinkedStagesStayGated(Project $project, array $rows, Collection $removed): void
+    {
+        $linked = $project->instalments()->whereNull('cancelled_at')->whereNotNull('stage_id')->pluck('stage_id')->map(fn ($id) => (int) $id);
+        $message = 'Tahap ini terhubung ke termin pembayaran, jadi tetap perlu persetujuan klien.';
+
+        if ($removed->contains(fn (Stage $stage) => $linked->contains($stage->id))) {
+            throw ValidationException::withMessages(['stages' => 'Tahap ini terhubung ke termin pembayaran, jadi tidak bisa dihapus. Ubah rencana pembayaran dulu.']);
+        }
+
+        foreach ($rows as $row) {
+            if (isset($row['id']) && $linked->contains((int) $row['id']) && empty($row['requires_approval'])) {
+                throw ValidationException::withMessages(['stages' => $message]);
             }
         }
     }

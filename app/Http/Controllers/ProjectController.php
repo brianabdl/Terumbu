@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Projects\CreateProject;
 use App\Enums\ActivityCategory;
+use App\Enums\InstalmentStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
 use App\Enums\ShareTemplate;
@@ -17,6 +18,8 @@ use App\Models\Client;
 use App\Models\Project;
 use App\Models\StageTemplate;
 use App\Models\Team;
+use App\Support\PaymentPlan;
+use App\Support\Rupiah;
 use App\Support\ShareMessage;
 use App\Support\StageTimeline;
 use App\Support\WhatsApp;
@@ -163,7 +166,9 @@ class ProjectController extends Controller
                 'update' => $request->user()->can('update', $project),
                 'cancel' => $request->user()->can('cancel', $project),
                 'workOnStages' => $request->user()->can('workOnStages', $project),
+                'managePayments' => $request->user()->can('managePayments', $project),
             ],
+            'payments' => PaymentPlan::summary($project),
             'maxPhotos' => StoreStageUpdateRequest::MAX_PHOTOS,
             'share' => $this->shareFor($project),
         ]);
@@ -186,7 +191,7 @@ class ProjectController extends Controller
      * and a thank-you once the project is complete. The browser builds the
      * `wa.me` link, so the member can edit the text first (WAS-005).
      *
-     * @return array{number: string, messages: array<int, array{key: string, template: string, stageId: int|null, label: string, text: string}>}
+     * @return array{number: string, messages: array<int, array{key: string, template: string, stageId: int|null, label: string, text: string, instalmentId?: int}>}
      */
     private function shareFor(Project $project): array
     {
@@ -207,6 +212,25 @@ class ProjectController extends Controller
                     'stageId' => $stage->id,
                     'label' => 'Kirim ke klien',
                     'text' => ShareMessage::text(ShareTemplate::ApprovalNeeded, $project, ['stage' => $stage->name]),
+                ];
+            }
+        }
+
+        foreach ($project->instalments as $instalment) {
+            $instalment->setRelation('project', $project);
+
+            if (in_array($instalment->status(), [InstalmentStatus::Due, InstalmentStatus::Overdue], true)) {
+                $messages[] = [
+                    'key' => "payment_due:{$instalment->id}",
+                    'template' => ShareTemplate::PaymentDue->value,
+                    'stageId' => null,
+                    'instalmentId' => $instalment->id,
+                    'label' => 'Kirim pengingat',
+                    'text' => ShareMessage::text(ShareTemplate::PaymentDue, $project, [
+                        'instalment' => $instalment->label,
+                        'amount' => Rupiah::format($instalment->amount),
+                        'due_date' => Wib::date($instalment->dueDate() ?? Wib::today()),
+                    ]),
                 ];
             }
         }

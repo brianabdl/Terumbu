@@ -25,6 +25,13 @@ import type {
 type NextAction =
     | { type: 'stage_approval'; stageId: number }
     | {
+          type: 'instalment';
+          status: 'due' | 'overdue';
+          title: string;
+          amount: string;
+          dueDate: string | null;
+      }
+    | {
           type: 'design_review';
           stageId: number;
           title: string;
@@ -222,6 +229,30 @@ export default function TrackerShow({
                             >
                                 Tinjau desain
                             </Link>
+                        </div>
+                    ) : nextAction?.type === 'instalment' ? (
+                        <div className="grid gap-3">
+                            <p className="flex items-center gap-2 text-small font-semibold text-waiting">
+                                <Hand aria-hidden="true" className="size-4" />
+                                {nextAction.status === 'overdue'
+                                    ? 'Pembayaran lewat jatuh tempo'
+                                    : 'Pembayaran jatuh tempo'}
+                            </p>
+                            <h2 className="text-heading font-bold">
+                                {nextAction.title}
+                            </h2>
+                            <p className="tabular-nums">
+                                <span className="font-semibold">
+                                    {nextAction.amount}
+                                </span>
+                                {nextAction.dueDate &&
+                                    `, jatuh tempo ${formatDate(nextAction.dueDate)}`}
+                            </p>
+                            <p className="text-small text-ink-muted">
+                                Transfer langsung ke studio. Terumbu hanya
+                                mencatat pembayaran. Hubungi studio jika ada
+                                pertanyaan.
+                            </p>
                         </div>
                     ) : nextStage && nextStage.approvalStatement ? (
                         <div className="grid gap-4">

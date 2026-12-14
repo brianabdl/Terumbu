@@ -555,19 +555,26 @@ Exit: J4 and J5 pass.
 Covers PAY-001–007, PAY-013, PAY-014, PAY-016 (Should), PRJ-013 rebalance,
 STG-009, D-004.
 
-- [ ] `instalments` table; plan editor with percent or rupiah entry,
-      remainder to the last instalment, exact-sum check with the difference
-      shown.
-- [ ] Trigger on project start or one stage; linking a stage makes it gated
-      and locks the flag.
-- [ ] Derived status per 02 §3.5 (scheduled, due, overdue, partially paid,
-      paid, cancelled); `instalment.due` written by the system when the
-      trigger is reached.
-- [ ] Suggested 30/20/30/20 plan for new projects (Should).
-- [ ] Cancel an unpaid instalment with a reason; rebalance prompt after a
-      value change.
-- [ ] Share button `payment_due` on due instalments.
-- [ ] Tests: AC-F06-01, AC-F06-02, AC-F03-05, AC-F03-02 instalment part,
+- [x] `instalments` table; plan editor (*Rencana pembayaran*) with percent
+      or rupiah entry, a button that puts the difference on the last
+      instalment, and the exact-sum check with the difference shown.
+- [x] Trigger on project start or one stage; linking a stage makes it gated
+      and locks the flag (the stage editor refuses to turn it off or remove
+      it).
+- [x] Derived status per 02 §3.5 (`Instalment::status()`); `instalment.due`
+      written once by the system when the trigger is reached: on stage
+      approval, on saving the plan, and by a daily task for start dates.
+      Paid amounts feed the status when payments exist (S17).
+- [x] Suggested 30/20/30/20 plan for new projects (Should), mapped to the
+      project's gated stages.
+- [x] Cancel an instalment with a reason; the project page warns that the
+      plan no longer adds up, including after a project value change
+      (PRJ-013). Removing an instalment that has payments is refused once
+      payments exist (PAY-013, S17).
+- [x] Share button `payment_due` on due and overdue instalments.
+- [x] The tracker's next action leads with an overdue, then a due
+      instalment. The client's payment list and summary come in S17.
+- [x] Tests: AC-F06-01, AC-F06-02, AC-F03-05, AC-F03-02 instalment part,
       AC-F09-05 (moved from S10).
 
 **Done when:** approving a linked stage makes its instalment due with the

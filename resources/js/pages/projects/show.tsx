@@ -1,5 +1,11 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Box, ChevronDown, ListOrdered, MessageSquarePlus } from 'lucide-react';
+import {
+    Box,
+    ChevronDown,
+    ListOrdered,
+    MessageSquarePlus,
+    Wallet,
+} from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import ActivityTimeline from '@/components/activity-timeline';
@@ -9,6 +15,7 @@ import ProjectStatusBadge from '@/components/project-status-badge';
 import ReasonDialog from '@/components/reason-dialog';
 import ReefMeter from '@/components/reef-meter';
 import RupiahInput from '@/components/rupiah-input';
+import InstalmentList from '@/components/instalment-list';
 import ShareButton from '@/components/share-dialog';
 import StageTimeline from '@/components/stage-timeline';
 import StageUpdateDialog from '@/components/stage-update-dialog';
@@ -42,13 +49,16 @@ import {
     update,
     value as changeValue,
 } from '@/routes/projects';
+import { edit as editPlan } from '@/routes/projects/payment-plan';
 import { edit as editStages } from '@/routes/projects/stages';
+import { cancel as cancelInstalment } from '@/routes/instalments';
 import { complete, design, start, submit } from '@/routes/stages';
 import { store as storeUpdate } from '@/routes/stages/updates';
 import type {
     Option,
     Paginated,
     ProjectDetail,
+    PaymentSummary,
     ProjectStage,
     ShareMessage,
     TimelineItem,
@@ -61,9 +71,15 @@ type Props = {
     historyCategories: Option[];
     historyCategory: string | null;
     types: Option[];
-    can: { update: boolean; cancel: boolean; workOnStages: boolean };
+    can: {
+        update: boolean;
+        cancel: boolean;
+        workOnStages: boolean;
+        managePayments: boolean;
+    };
     maxPhotos: number;
     share: { number: string; messages: ShareMessage[] };
+    payments: PaymentSummary;
 };
 
 type StageAction = 'start' | 'complete' | 'submit';
@@ -142,6 +158,7 @@ export default function ProjectShow({
     can,
     maxPhotos,
     share,
+    payments,
 }: Props) {
     const { currentTeam } = usePage().props;
     const route = {
@@ -156,6 +173,9 @@ export default function ProjectShow({
         action: StageAction;
     } | null>(null);
     const [updateStage, setUpdateStage] = useState<ProjectStage | null>(null);
+    const [cancellingInstalment, setCancellingInstalment] = useState<
+        number | null
+    >(null);
 
     const currentStage = stages.find((stage) => stage.status !== 'completed');
     const running = project.status === 'active';
@@ -270,7 +290,11 @@ export default function ProjectShow({
 
                 <div className="flex flex-wrap items-center gap-2">
                     {share.messages
-                        .filter((message) => message.stageId === null)
+                        .filter(
+                            (message) =>
+                                message.stageId === null &&
+                                message.instalmentId === undefined,
+                        )
                         .map((message) => (
                             <ShareButton
                                 key={message.key}
@@ -393,6 +417,115 @@ export default function ProjectShow({
                 <StageTimeline stages={stages} actions={renderStageActions} />
             </section>
 
+            <section aria-labelledby="payments-heading" className="mt-12">
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                    <h2
+                        id="payments-heading"
+                        className="text-heading font-bold"
+                    >
+                        Pembayaran
+                    </h2>
+                    {can.managePayments && (
+                        <Link
+                            href={editPlan(route)}
+                            className={reefButton({
+                                variant: 'outline',
+                                size: 'sm',
+                            })}
+                        >
+                            <Wallet aria-hidden="true" />
+                            {payments.instalments.length === 0
+                                ? 'Buat rencana pembayaran'
+                                : 'Atur rencana'}
+                        </Link>
+                    )}
+                </div>
+
+                {payments.instalments.length === 0 ? (
+                    <p className="rounded-panel border border-line bg-paper px-4 py-6 text-center text-ink-muted">
+                        Belum ada rencana pembayaran. Bagi nilai proyek menjadi
+                        termin yang terhubung ke tahap yang disetujui klien.
+                    </p>
+                ) : (
+                    <div className="grid gap-4">
+                        {payments.shortfall !== 0 && (
+                            <p
+                                role="status"
+                                className="rounded-panel bg-waiting-soft px-4 py-3 font-semibold text-waiting"
+                            >
+                                Rencana belum seimbang:{' '}
+                                {payments.shortfall > 0
+                                    ? `kurang ${formatRupiah(payments.shortfall)}`
+                                    : `lebih ${formatRupiah(-payments.shortfall)}`}{' '}
+                                dari nilai proyek.
+                            </p>
+                        )}
+                        <dl className="grid gap-px overflow-hidden rounded-panel border border-line bg-line sm:grid-cols-4">
+                            {[
+                                ['Nilai proyek', payments.value],
+                                ['Total rencana', payments.planTotal],
+                                ['Jatuh tempo', payments.dueNow],
+                                ['Sisa', payments.remaining],
+                            ].map(([label, amount]) => (
+                                <div key={label} className="bg-white p-4">
+                                    <dt className="text-small text-ink-muted">
+                                        {label}
+                                    </dt>
+                                    <dd className="mt-1 font-semibold tabular-nums">
+                                        {formatRupiah(Number(amount))}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                        <InstalmentList
+                            instalments={payments.instalments}
+                            actions={(instalment) => {
+                                const reminder = share.messages.find(
+                                    (message) =>
+                                        message.instalmentId === instalment.id,
+                                );
+                                const canCancel =
+                                    can.managePayments &&
+                                    instalment.status !== 'cancelled' &&
+                                    instalment.status !== 'paid';
+
+                                return reminder || canCancel ? (
+                                    <div className="flex flex-wrap gap-2">
+                                        {reminder && (
+                                            <ShareButton
+                                                message={reminder}
+                                                number={share.number}
+                                                route={route}
+                                            />
+                                        )}
+                                        {canCancel && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setCancellingInstalment(
+                                                        instalment.id,
+                                                    )
+                                                }
+                                                className={reefButton({
+                                                    variant: 'outline',
+                                                    size: 'sm',
+                                                })}
+                                            >
+                                                Batalkan termin
+                                            </button>
+                                        )}
+                                    </div>
+                                ) : null;
+                            }}
+                        />
+                    </div>
+                )}
+                <p className="mt-4 text-small text-ink-muted">
+                    Terumbu hanya mencatat pembayaran. Uang tidak diproses di
+                    aplikasi ini.
+                </p>
+            </section>
+
             <section aria-labelledby="history-heading" className="mt-12">
                 <h2
                     id="history-heading"
@@ -501,6 +634,23 @@ export default function ProjectShow({
                         action={rotateCode(route)}
                     />
                 </>
+            )}
+
+            {cancellingInstalment !== null && (
+                <ReasonDialog
+                    open
+                    onOpenChange={(open) =>
+                        !open && setCancellingInstalment(null)
+                    }
+                    title="Batalkan termin ini?"
+                    description="Klien membaca alasannya di riwayat. Setelah itu seimbangkan rencana supaya totalnya sama dengan nilai proyek."
+                    confirmLabel="Batalkan termin"
+                    action={cancelInstalment({
+                        ...route,
+                        instalment: cancellingInstalment,
+                    })}
+                    danger
+                />
             )}
 
             {stageDialog && (

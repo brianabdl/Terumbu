@@ -6,14 +6,17 @@ use App\Actions\Activity\RecordActivity;
 use App\Actions\Tracker\OpenTracker;
 use App\Enums\ActivityCategory;
 use App\Enums\ActivityType;
+use App\Enums\InstalmentStatus;
 use App\Enums\ProjectStatus;
 use App\Enums\StageKind;
 use App\Enums\StageStatus;
 use App\Http\Requests\Tracker\OpenTrackerRequest;
 use App\Models\ActivityEvent;
+use App\Models\Instalment;
 use App\Models\Project;
 use App\Models\TrackerSession;
 use App\Support\PrivateFiles;
+use App\Support\Rupiah;
 use App\Support\StageTimeline;
 use App\Support\WhatsApp;
 use App\Support\Wib;
@@ -157,7 +160,7 @@ class TrackerController extends Controller
     /**
      * The single most urgent thing for the client to do (TRK-009): a design
      * version to review comes first, then any other stage awaiting
-     * approval. Instalments (S16) join this order in their step.
+     * approval, then an overdue or due instalment.
      *
      * @param  array<int, array<string, mixed>>  $stages
      * @return array<string, mixed>|null
@@ -183,7 +186,29 @@ class TrackerController extends Controller
         $awaiting = collect($stages)->first(fn (array $stage) => $stage['status'] === StageStatus::AwaitingApproval->value
             && $stage['kind'] !== StageKind::Design->value);
 
-        return $awaiting === null ? null : ['type' => 'stage_approval', 'stageId' => $awaiting['id']];
+        if ($awaiting !== null) {
+            return ['type' => 'stage_approval', 'stageId' => $awaiting['id']];
+        }
+
+        // Then the instalment to pay: overdue before merely due (TRK-009).
+        $instalments = $project->instalments()->with('stage')->get()
+            ->each(fn (Instalment $instalment) => $instalment->setRelation('project', $project));
+
+        foreach ([InstalmentStatus::Overdue, InstalmentStatus::Due] as $status) {
+            $instalment = $instalments->first(fn (Instalment $item) => $item->status() === $status);
+
+            if ($instalment !== null) {
+                return [
+                    'type' => 'instalment',
+                    'status' => $status->value,
+                    'title' => "Termin {$instalment->label}",
+                    'amount' => Rupiah::format($instalment->amount),
+                    'dueDate' => $instalment->dueDate()?->toDateString(),
+                ];
+            }
+        }
+
+        return null;
     }
 
     /**

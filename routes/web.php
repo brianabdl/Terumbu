@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DesignVersionController;
+use App\Http\Controllers\PaymentPlanController;
 use App\Http\Controllers\PinController;
 use App\Http\Controllers\PrivateFileController;
 use App\Http\Controllers\ProjectChangeController;
@@ -71,6 +72,10 @@ Route::prefix('{current_team}')
                 Route::post('projects/{project}/cancel', 'cancel')->name('projects.cancel');
                 Route::post('projects/{project}/code', 'rotateCode')->name('projects.rotate-code');
             });
+
+            Route::get('projects/{project}/payment-plan', [PaymentPlanController::class, 'edit'])->name('projects.payment-plan.edit');
+            Route::put('projects/{project}/payment-plan', [PaymentPlanController::class, 'update'])->name('projects.payment-plan.update');
+            Route::post('projects/{project}/instalments/{instalment}/cancel', [PaymentPlanController::class, 'cancel'])->name('instalments.cancel');
 
             Route::post('projects/{project}/share', [ProjectShareController::class, 'store'])->name('projects.share');
 

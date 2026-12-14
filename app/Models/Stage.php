@@ -110,6 +110,16 @@ class Stage extends Model
     }
 
     /**
+     * The planned instalment this stage triggers, if any (PAY-004).
+     *
+     * @return HasOne<Instalment, $this>
+     */
+    public function instalment(): HasOne
+    {
+        return $this->hasOne(Instalment::class)->whereNull('cancelled_at');
+    }
+
+    /**
      * Revision pins on any version of this stage, numbered per stage.
      *
      * @return HasMany<RevisionPin, $this>
