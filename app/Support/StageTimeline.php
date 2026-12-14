@@ -25,7 +25,10 @@ final class StageTimeline
      */
     public static function for(Project $project): array
     {
-        $stages = $project->stages()->with('updates.photos')->get()
+        $stages = $project->stages()
+            ->with('updates.photos')
+            ->withCount(['designVersions as published_versions_count' => fn ($query) => $query->whereNotNull('number')])
+            ->get()
             ->each(fn (Stage $stage) => $stage->setRelation('project', $project));
 
         $revisionNotes = $project->activityEvents()
@@ -51,6 +54,7 @@ final class StageTimeline
             'completedAt' => $stage->completed_at?->toIso8601String(),
             'blockedBy' => $stage->status === StageStatus::Pending ? $stage->blockingGateIn($stages)?->name : null,
             'revisionNote' => $stage->status === StageStatus::InProgress ? $revisionNotes->get($stage->id) : null,
+            'publishedVersions' => (int) $stage->getAttribute('published_versions_count'),
             'approvalStatement' => $stage->status === StageStatus::AwaitingApproval ? $stage->approvalStatement() : null,
             'updates' => $stage->updates->map(fn (StageUpdate $update) => [
                 'id' => $update->id,

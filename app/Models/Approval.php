@@ -17,6 +17,7 @@ use LogicException;
  *
  * @property int $id
  * @property int $stage_id
+ * @property int|null $design_version_id
  * @property int $client_id
  * @property string $statement
  * @property string $ip_address
@@ -25,7 +26,7 @@ use LogicException;
  * @property-read Stage $stage
  * @property-read Client $client
  */
-#[Fillable(['stage_id', 'client_id', 'statement', 'ip_address', 'user_agent', 'decided_at'])]
+#[Fillable(['stage_id', 'design_version_id', 'client_id', 'statement', 'ip_address', 'user_agent', 'decided_at'])]
 class Approval extends Model
 {
     /** @use HasFactory<ApprovalFactory> */
@@ -45,6 +46,16 @@ class Approval extends Model
     public function stage(): BelongsTo
     {
         return $this->belongsTo(Stage::class);
+    }
+
+    /**
+     * The design version approved, for design stages (STG-012).
+     *
+     * @return BelongsTo<DesignVersion, $this>
+     */
+    public function designVersion(): BelongsTo
+    {
+        return $this->belongsTo(DesignVersion::class);
     }
 
     /**

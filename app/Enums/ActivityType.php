@@ -30,6 +30,8 @@ enum ActivityType: string
     case StageUpdatePosted = 'stage.update_posted';
     case StagePlanChanged = 'stage.plan_changed';
     case TrackerOpened = 'tracker.opened';
+    case VersionDraftUploaded = 'version.draft_uploaded';
+    case VersionPublished = 'version.published';
     case WhatsappShareOpened = 'whatsapp.share_opened';
 
     public function category(): ActivityCategory
@@ -52,6 +54,8 @@ enum ActivityType: string
             self::StageCompleted,
             self::StageUpdatePosted,
             self::StagePlanChanged => ActivityCategory::Stage,
+            self::VersionDraftUploaded,
+            self::VersionPublished => ActivityCategory::Design,
         };
     }
 
@@ -60,7 +64,8 @@ enum ActivityType: string
         return match ($this) {
             self::ProjectCodeRotated,
             self::TrackerOpened,
-            self::WhatsappShareOpened => false,
+            self::WhatsappShareOpened,
+            self::VersionDraftUploaded => false,
             default => true,
         };
     }
@@ -88,12 +93,16 @@ enum ActivityType: string
             self::StageStarted => "{$actorName} memulai tahap {$data['stage']}",
             self::StageSubmitted => "{$actorName} meminta persetujuan untuk tahap {$data['stage']}",
             self::StageRevisionRequested => "{$actorName} meminta revisi tahap {$data['stage']}".self::note($data),
-            self::StageApproved => "{$actorName} menyetujui tahap {$data['stage']}",
+            self::StageApproved => isset($data['version'])
+                ? "{$actorName} menyetujui {$data['stage']} versi {$data['version']}"
+                : "{$actorName} menyetujui tahap {$data['stage']}",
             self::StageCompleted => "{$actorName} menyelesaikan tahap {$data['stage']}",
             self::StageUpdatePosted => "{$actorName} menambahkan kabar di tahap {$data['stage']}"
                 .((int) ($data['photos'] ?? 0) > 0 ? " ({$data['photos']} foto)" : ''),
             self::StagePlanChanged => "{$actorName} mengubah rencana tahap: ".self::planChanges($data),
             self::TrackerOpened => "{$actorName} membuka halaman proyek",
+            self::VersionDraftUploaded => "{$actorName} mengunggah draf desain untuk tahap {$data['stage']}",
+            self::VersionPublished => "{$actorName} mengirim {$data['stage']} versi {$data['number']} untuk ditinjau".self::note($data),
             self::WhatsappShareOpened => "{$actorName} membuka pesan WhatsApp ".(ShareTemplate::tryFrom((string) ($data['template'] ?? ''))?->label() ?? 'untuk klien'),
         };
     }

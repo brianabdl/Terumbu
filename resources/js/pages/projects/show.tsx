@@ -1,5 +1,5 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { ChevronDown, ListOrdered, MessageSquarePlus } from 'lucide-react';
+import { Box, ChevronDown, ListOrdered, MessageSquarePlus } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useState } from 'react';
 import ActivityTimeline from '@/components/activity-timeline';
@@ -43,7 +43,7 @@ import {
     value as changeValue,
 } from '@/routes/projects';
 import { edit as editStages } from '@/routes/projects/stages';
-import { complete, start, submit } from '@/routes/stages';
+import { complete, design, start, submit } from '@/routes/stages';
 import { store as storeUpdate } from '@/routes/stages/updates';
 import type {
     Option,
@@ -175,7 +175,7 @@ export default function ProjectShow({
                 : stage.status === 'in_progress' &&
                     stage.requiresApproval &&
                     stage.kind === 'design'
-                  ? 'Tahap desain dikirim ke klien dengan menerbitkan versi desain.'
+                  ? 'Kirim desain ke klien dari halaman desain tahap ini.'
                   : null;
 
         const stageShare = share.messages.find(
@@ -212,6 +212,18 @@ export default function ProjectShow({
                         <MessageSquarePlus aria-hidden="true" />
                         Tambah kabar
                     </button>
+                    {stage.kind === 'design' && (
+                        <Link
+                            href={design({ ...route, stage: stage.id })}
+                            className={reefButton({
+                                variant: 'outline',
+                                size: 'sm',
+                            })}
+                        >
+                            <Box aria-hidden="true" />
+                            Buka desain
+                        </Link>
+                    )}
                     {stageShare && (
                         <ShareButton
                             message={stageShare}

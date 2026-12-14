@@ -5,6 +5,7 @@ namespace App\Actions\Stages;
 use App\Actions\Activity\RecordActivity;
 use App\Actions\Projects\CompleteFinishedProject;
 use App\Enums\ActivityType;
+use App\Enums\DesignVersionStatus;
 use App\Enums\StageKind;
 use App\Enums\StageStatus;
 use App\Models\Approval;
@@ -130,9 +131,24 @@ class ChangeStageStatus
             }
 
             $this->ensureRunning($project);
-            $this->expectStatement($locked, StageStatus::AwaitingApproval, $seenStatement);
+
+            $version = $locked->kind === StageKind::Design ? $locked->inReviewVersion : null;
+
+            if ($locked->kind === StageKind::Design) {
+                // A design stage is approved on its in-review version, even
+                // after the client pinned it back to in progress (DRV-024).
+                if ($version === null || ! in_array($locked->status, [StageStatus::AwaitingApproval, StageStatus::InProgress], true)) {
+                    throw ValidationException::withMessages(['stage' => self::STALE]);
+                }
+
+                $this->expectStatement($locked, $locked->status, $seenStatement);
+                $version->update(['status' => DesignVersionStatus::Approved]);
+            } else {
+                $this->expectStatement($locked, StageStatus::AwaitingApproval, $seenStatement);
+            }
 
             $approval = $locked->approval()->create([
+                'design_version_id' => $version?->id,
                 'client_id' => $client->id,
                 'statement' => $seenStatement,
                 'ip_address' => $ipAddress,
@@ -142,7 +158,10 @@ class ChangeStageStatus
 
             $locked->update(['status' => StageStatus::Completed, 'completed_at' => now()]);
 
-            $this->record($project, ActivityType::StageApproved, $locked, $client, ['statement' => $seenStatement]);
+            $this->record($project, ActivityType::StageApproved, $locked, $client, array_filter([
+                'statement' => $seenStatement,
+                'version' => $version?->number,
+            ]));
             $this->completeFinishedProject->handle($project);
 
             return $approval;

@@ -13,6 +13,7 @@ use App\Http\Requests\Tracker\OpenTrackerRequest;
 use App\Models\ActivityEvent;
 use App\Models\Project;
 use App\Models\TrackerSession;
+use App\Support\PrivateFiles;
 use App\Support\StageTimeline;
 use App\Support\WhatsApp;
 use App\Support\Wib;
@@ -94,7 +95,7 @@ class TrackerController extends Controller
                 'whatsapp' => WhatsApp::mask($session->client->whatsapp_number),
             ],
             'stages' => $stages,
-            'nextAction' => $project->status === ProjectStatus::Active ? $this->nextAction($stages) : null,
+            'nextAction' => $project->status === ProjectStatus::Active ? $this->nextAction($project, $stages) : null,
             'history' => $project->activityEvents()
                 ->clientVisible()
                 ->when($category, fn (Builder|HasMany $query) => $query->where('category', $category))
@@ -154,14 +155,31 @@ class TrackerController extends Controller
     }
 
     /**
-     * The single most urgent thing for the client to do (TRK-009). Design
-     * reviews (S12) and instalments (S16) join this order in their steps.
+     * The single most urgent thing for the client to do (TRK-009): a design
+     * version to review comes first, then any other stage awaiting
+     * approval. Instalments (S16) join this order in their step.
      *
      * @param  array<int, array<string, mixed>>  $stages
-     * @return array{type: string, stageId: int}|null
+     * @return array<string, mixed>|null
      */
-    private function nextAction(array $stages): ?array
+    private function nextAction(Project $project, array $stages): ?array
     {
+        $review = $project->stages()
+            ->where('kind', StageKind::Design)
+            ->whereIn('status', [StageStatus::AwaitingApproval, StageStatus::InProgress])
+            ->whereHas('inReviewVersion')
+            ->with('inReviewVersion')
+            ->first();
+
+        if ($review !== null && $review->inReviewVersion !== null) {
+            return [
+                'type' => 'design_review',
+                'stageId' => $review->id,
+                'title' => "{$review->name} versi {$review->inReviewVersion->number} siap ditinjau",
+                'posterUrl' => $review->inReviewVersion->poster_path === null ? null : PrivateFiles::url($review->inReviewVersion->poster_path),
+            ];
+        }
+
         $awaiting = collect($stages)->first(fn (array $stage) => $stage['status'] === StageStatus::AwaitingApproval->value
             && $stage['kind'] !== StageKind::Design->value);
 

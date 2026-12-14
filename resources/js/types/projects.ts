@@ -68,6 +68,8 @@ export type ProjectStage = {
     blockedBy: string | null;
     /** The client's latest revision note while the stage is reworked. */
     revisionNote: string | null;
+    /** Design versions sent to the client so far (F04). */
+    publishedVersions: number;
     /** What the client confirms, while the stage awaits approval (STG-011). */
     approvalStatement: string | null;
     updates: StageUpdateItem[];

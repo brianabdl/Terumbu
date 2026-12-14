@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DesignVersionController;
 use App\Http\Controllers\PrivateFileController;
 use App\Http\Controllers\ProjectChangeController;
 use App\Http\Controllers\ProjectController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\StageController;
 use App\Http\Controllers\StageTemplateController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Controllers\TrackerController;
+use App\Http\Controllers\TrackerDesignController;
 use App\Http\Controllers\TrackerStageController;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\EnsureTrackerSession;
@@ -26,6 +28,9 @@ Route::controller(TrackerController::class)->group(function () {
         Route::post('lacak/{code}/keluar', 'leave')->name('tracker.leave');
     });
 });
+
+Route::get('lacak/{code}/desain/{stage}', [TrackerDesignController::class, 'show'])
+    ->middleware(EnsureTrackerSession::class)->whereNumber('stage')->name('tracker.design');
 
 Route::middleware(EnsureTrackerSession::class)->controller(TrackerStageController::class)->group(function () {
     Route::post('lacak/{code}/tahap/{stage}/setujui', 'approve')->whereNumber('stage')->name('tracker.stages.approve');
@@ -67,6 +72,13 @@ Route::prefix('{current_team}')
                 Route::post('projects/{project}/stages/{stage}/complete', 'complete')->name('stages.complete');
                 Route::post('projects/{project}/stages/{stage}/submit', 'submit')->name('stages.submit');
                 Route::post('projects/{project}/stages/{stage}/updates', 'storeUpdate')->name('stages.updates.store');
+            });
+
+            Route::controller(DesignVersionController::class)->group(function () {
+                Route::get('projects/{project}/stages/{stage}/desain', 'index')->name('stages.design');
+                Route::post('projects/{project}/stages/{stage}/versions', 'store')->name('stages.versions.store');
+                Route::post('projects/{project}/stages/{stage}/versions/{designVersion}/publish', 'publish')->name('stages.versions.publish');
+                Route::delete('projects/{project}/stages/{stage}/versions/{designVersion}', 'destroy')->name('stages.versions.destroy');
             });
         });
 

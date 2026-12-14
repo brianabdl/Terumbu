@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\DesignVersionStatus;
 use App\Enums\StageKind;
 use App\Enums\StageStatus;
 use App\Support\Wib;
@@ -31,6 +32,7 @@ use Illuminate\Support\Collection;
  * @property Carbon|null $completed_at
  * @property-read Project $project
  * @property-read Approval|null $approval
+ * @property-read DesignVersion|null $inReviewVersion
  */
 #[Fillable([
     'project_id', 'position', 'name', 'kind', 'requires_approval', 'revision_allowance',
@@ -73,7 +75,10 @@ class Stage extends Model
      */
     public function approvalStatement(): string
     {
-        return "Saya menyetujui {$this->name} untuk proyek {$this->project->title}.";
+        $version = $this->kind === StageKind::Design ? $this->inReviewVersion : null;
+        $subject = $version === null ? $this->name : "{$this->name} versi {$version->number}";
+
+        return "Saya menyetujui {$subject} untuk proyek {$this->project->title}.";
     }
 
     /**
@@ -92,6 +97,26 @@ class Stage extends Model
     public function approval(): HasOne
     {
         return $this->hasOne(Approval::class);
+    }
+
+    /**
+     * Design versions, newest first (F04).
+     *
+     * @return HasMany<DesignVersion, $this>
+     */
+    public function designVersions(): HasMany
+    {
+        return $this->hasMany(DesignVersion::class)->latest('id');
+    }
+
+    /**
+     * The one version the client is reviewing, if any (02 §3.3).
+     *
+     * @return HasOne<DesignVersion, $this>
+     */
+    public function inReviewVersion(): HasOne
+    {
+        return $this->hasOne(DesignVersion::class)->where('status', DesignVersionStatus::InReview);
     }
 
     /**

@@ -452,16 +452,28 @@ Exit: J3 passes on the reference device; NFR-PERF-003 met with the demo house.
 Covers DRV-001–004, DRV-005 (Should), DRV-006, DRV-009, DRV-023, DRV-025,
 STG-008, D-008, D-012, NFR-FILE-001, NFR-FILE-003.
 
-- [ ] `design_versions` table with status per 02 §3.3, kind model or images,
-      change note, poster, saved named views.
-- [ ] Upload: one GLB (checked by its binary header, ≤ 20 MB) or 1–20
-      images through the S02 service; draft preview and delete.
-- [ ] Publish: one `in_review` per stage, supersede the previous one, stage
-      to awaiting approval, *answered in vN* linking (once pins exist in S14).
-- [ ] *Perubahan dari vN−1* panel and a version switcher (read-only history).
-- [ ] Share button `version_published`.
-- [ ] Tests: AC-F04-02 (pins part after S14), GLB validation, drafts hidden
+- [x] `design_versions` table with status per 02 §3.3, kind model or images,
+      change note, poster, saved named views; `design_version_images`; the
+      approval now records the design version. Drafts have no number;
+      publishing gives the next one, so deleted drafts leave no gaps.
+- [x] Upload: one GLB (checked by its binary header, ≤ 20 MB) or 1–20
+      images through the S02 service; draft preview and delete. The poster
+      is an optional upload for models and the first image for image sets.
+- [x] Publish: one `in_review` per stage, supersede the previous one, stage
+      to awaiting approval; change note required from v2. *Answered in vN*
+      linking comes with pins in S14. Approving a design stage records the
+      version and marks it approved, also while the stage is back in
+      progress (DRV-024).
+- [x] *Perubahan dari vN−1* panel and a version switcher (read-only history)
+      on the studio page (`stages.design`) and the client page
+      (`tracker.design`); the tracker's next action leads with a design to
+      review (TRK-009).
+- [x] Share button `version_published`.
+- [x] Tests: AC-F04-02 (pins part after S14), GLB validation, drafts hidden
       from the client.
+
+S12 and S13 were built and committed together, since every version page
+needs the viewer.
 
 **Done when:** a studio can upload and publish versions and the client sees
 the in-review one.
@@ -471,16 +483,17 @@ the in-review one.
 Covers DRV-007, DRV-008, DRV-010, DRV-016 restore part, DRV-028 (Should),
 NFR-PERF-003, NFR-PERF-007, NFR-COMP-004, NFR-A11Y-005, NFR-A11Y-007.
 
-- [ ] One lazily loaded viewer component around `<model-viewer>`, reusing
-      what `components/landing/revision-pin-demo.tsx` already does: preset
-      views *Depan*, *Samping*, *Atas* (from bounds) plus saved views, camera
-      read and restore, hotspot markers.
-- [ ] Image viewer with pinch zoom, pan and a thumbnail strip, using the
-      same marker and camera-state shape.
-- [ ] Poster while loading; WebGL fallback with poster and pin list;
-      reduced motion makes view changes instant.
+- [x] One viewer component (`components/design-viewer.tsx`) that imports
+      `<model-viewer>` only when it mounts: preset views *Depan*, *Samping*,
+      *Atas* (model-viewer frames them from the bounds) plus saved views,
+      camera read and restore through a handle, hotspot markers dimmed when
+      hidden (DRV-028), tap-to-pick for pin mode.
+- [x] Image viewer with pinch zoom, wheel and button zoom, pan and a
+      thumbnail strip, using the same marker, point and camera shapes.
+- [x] Poster while loading; WebGL fallback with poster and the F04 message;
+      reduced motion makes view changes instant (`jumpCameraToGoal`).
 - [ ] Measure the demo house on the reference device (NFR-PERF-003) and
-      note the result here.
+      note the result here. Needs the team's reference phone; open.
 
 **Done when:** both studio and tracker pages can show any version with
 presets and a restorable camera.

@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { Hand, LogOut, MessageCircle } from 'lucide-react';
+import { Box, Hand, LogOut, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import ActivityTimeline from '@/components/activity-timeline';
 import DeviceProjectList from '@/components/device-project-list';
@@ -12,7 +12,7 @@ import StudioMark from '@/components/studio-mark';
 import { formatDate } from '@/lib/format';
 import { reefButton } from '@/lib/reef-button';
 import { cn } from '@/lib/utils';
-import { leave } from '@/routes/tracker';
+import { design, leave } from '@/routes/tracker';
 import { approve, revision } from '@/routes/tracker/stages';
 import type {
     Option,
@@ -22,7 +22,14 @@ import type {
     TimelineItem,
 } from '@/types';
 
-type NextAction = { type: 'stage_approval'; stageId: number };
+type NextAction =
+    | { type: 'stage_approval'; stageId: number }
+    | {
+          type: 'design_review';
+          stageId: number;
+          title: string;
+          posterUrl: string | null;
+      };
 
 type Props = {
     studio: { name: string; logoUrl: string | null; chatUrl: string | null };
@@ -65,9 +72,10 @@ export default function TrackerShow({
 }: Props) {
     const [decision, setDecision] = useState<Decision | null>(null);
     const running = project.status === 'active';
-    const nextStage = nextAction
-        ? stages.find((stage) => stage.id === nextAction.stageId)
-        : undefined;
+    const nextStage =
+        nextAction?.type === 'stage_approval'
+            ? stages.find((stage) => stage.id === nextAction.stageId)
+            : undefined;
 
     const banner = {
         active: null,
@@ -80,14 +88,30 @@ export default function TrackerShow({
         setDecision({ mode, stage });
 
     // The next-action card already carries the first stage's buttons.
-    const stageActions = (stage: ProjectStage) =>
-        running &&
-        stage.id !== nextStage?.id &&
-        stage.status === 'awaiting_approval' &&
-        stage.kind !== 'design' &&
-        stage.approvalStatement ? (
+    const stageActions = (stage: ProjectStage) => {
+        if (stage.kind === 'design' && stage.publishedVersions > 0) {
+            return (
+                <Link
+                    href={design({ code: project.code, stage: stage.id })}
+                    className={cn(
+                        reefButton({ variant: 'outline', size: 'sm' }),
+                        'w-fit',
+                    )}
+                >
+                    <Box aria-hidden="true" />
+                    Lihat desain
+                </Link>
+            );
+        }
+
+        return running &&
+            stage.id !== nextStage?.id &&
+            stage.status === 'awaiting_approval' &&
+            stage.kind !== 'design' &&
+            stage.approvalStatement ? (
             <DecisionButtons stage={stage} onDecide={decide} />
         ) : null;
+    };
 
     return (
         <>
@@ -164,12 +188,42 @@ export default function TrackerShow({
                     aria-label="Yang perlu dilakukan"
                     className={cn(
                         'rounded-sheet border p-5 sm:p-8',
-                        nextStage
+                        nextAction
                             ? 'border-waiting bg-white'
                             : 'border-line bg-white',
                     )}
                 >
-                    {nextStage && nextStage.approvalStatement ? (
+                    {nextAction?.type === 'design_review' ? (
+                        <div className="grid gap-4">
+                            <p className="flex items-center gap-2 text-small font-semibold text-waiting">
+                                <Hand aria-hidden="true" className="size-4" />
+                                Menunggu tinjauan Anda
+                            </p>
+                            {nextAction.posterUrl && (
+                                <img
+                                    src={nextAction.posterUrl}
+                                    alt=""
+                                    className="aspect-[4/3] w-full rounded-panel bg-paper object-cover"
+                                />
+                            )}
+                            <h2 className="text-heading font-bold">
+                                {nextAction.title}
+                            </h2>
+                            <p className="text-ink-muted">
+                                Putar desainnya, tandai bagian yang ingin
+                                diubah, atau setujui jika sudah sesuai.
+                            </p>
+                            <Link
+                                href={design({
+                                    code: project.code,
+                                    stage: nextAction.stageId,
+                                })}
+                                className={cn(reefButton(), 'w-full')}
+                            >
+                                Tinjau desain
+                            </Link>
+                        </div>
+                    ) : nextStage && nextStage.approvalStatement ? (
                         <div className="grid gap-4">
                             <p className="flex items-center gap-2 text-small font-semibold text-waiting">
                                 <Hand aria-hidden="true" className="size-4" />
