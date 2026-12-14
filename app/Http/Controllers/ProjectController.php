@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Actions\Projects\CreateProject;
 use App\Enums\ActivityCategory;
+use App\Enums\ProjectStatus;
 use App\Enums\ProjectType;
+use App\Enums\ShareTemplate;
+use App\Enums\StageKind;
 use App\Enums\StageStatus;
 use App\Http\Requests\Projects\StoreProjectRequest;
 use App\Http\Requests\Projects\UpdateProjectRequest;
@@ -14,6 +17,7 @@ use App\Models\Client;
 use App\Models\Project;
 use App\Models\StageTemplate;
 use App\Models\Team;
+use App\Support\ShareMessage;
 use App\Support\StageTimeline;
 use App\Support\WhatsApp;
 use App\Support\Wib;
@@ -161,6 +165,7 @@ class ProjectController extends Controller
                 'workOnStages' => $request->user()->can('workOnStages', $project),
             ],
             'maxPhotos' => StoreStageUpdateRequest::MAX_PHOTOS,
+            'share' => $this->shareFor($project),
         ]);
     }
 
@@ -173,6 +178,50 @@ class ProjectController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Proyek disimpan.']);
 
         return back();
+    }
+
+    /**
+     * The WhatsApp messages the studio can send now (F10, WAS-004): the
+     * welcome message always, a nudge for each stage waiting on the client,
+     * and a thank-you once the project is complete. The browser builds the
+     * `wa.me` link, so the member can edit the text first (WAS-005).
+     *
+     * @return array{number: string, messages: array<int, array{key: string, template: string, stageId: int|null, label: string, text: string}>}
+     */
+    private function shareFor(Project $project): array
+    {
+        $project->loadMissing(['client', 'team']);
+        $messages = [[
+            'key' => 'project_created',
+            'template' => ShareTemplate::ProjectCreated->value,
+            'stageId' => null,
+            'label' => 'Kirim ke klien',
+            'text' => ShareMessage::text(ShareTemplate::ProjectCreated, $project),
+        ]];
+
+        foreach ($project->stages as $stage) {
+            if ($stage->status === StageStatus::AwaitingApproval && $stage->kind !== StageKind::Design) {
+                $messages[] = [
+                    'key' => "approval_needed:{$stage->id}",
+                    'template' => ShareTemplate::ApprovalNeeded->value,
+                    'stageId' => $stage->id,
+                    'label' => 'Kirim ke klien',
+                    'text' => ShareMessage::text(ShareTemplate::ApprovalNeeded, $project, ['stage' => $stage->name]),
+                ];
+            }
+        }
+
+        if ($project->status === ProjectStatus::Completed) {
+            $messages[] = [
+                'key' => 'project_completed',
+                'template' => ShareTemplate::ProjectCompleted->value,
+                'stageId' => null,
+                'label' => 'Kirim ke klien',
+                'text' => ShareMessage::text(ShareTemplate::ProjectCompleted, $project),
+            ];
+        }
+
+        return ['number' => ltrim($project->client->whatsapp_number, '+'), 'messages' => $messages];
     }
 
     /**

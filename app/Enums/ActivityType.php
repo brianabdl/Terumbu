@@ -30,6 +30,7 @@ enum ActivityType: string
     case StageUpdatePosted = 'stage.update_posted';
     case StagePlanChanged = 'stage.plan_changed';
     case TrackerOpened = 'tracker.opened';
+    case WhatsappShareOpened = 'whatsapp.share_opened';
 
     public function category(): ActivityCategory
     {
@@ -42,7 +43,8 @@ enum ActivityType: string
             self::ProjectCompleted,
             self::ProjectCancelled,
             self::ProjectCodeRotated,
-            self::TrackerOpened => ActivityCategory::Project,
+            self::TrackerOpened,
+            self::WhatsappShareOpened => ActivityCategory::Project,
             self::StageStarted,
             self::StageSubmitted,
             self::StageRevisionRequested,
@@ -57,7 +59,8 @@ enum ActivityType: string
     {
         return match ($this) {
             self::ProjectCodeRotated,
-            self::TrackerOpened => false,
+            self::TrackerOpened,
+            self::WhatsappShareOpened => false,
             default => true,
         };
     }
@@ -91,6 +94,7 @@ enum ActivityType: string
                 .((int) ($data['photos'] ?? 0) > 0 ? " ({$data['photos']} foto)" : ''),
             self::StagePlanChanged => "{$actorName} mengubah rencana tahap: ".self::planChanges($data),
             self::TrackerOpened => "{$actorName} membuka halaman proyek",
+            self::WhatsappShareOpened => "{$actorName} membuka pesan WhatsApp ".(ShareTemplate::tryFrom((string) ($data['template'] ?? ''))?->label() ?? 'untuk klien'),
         };
     }
 

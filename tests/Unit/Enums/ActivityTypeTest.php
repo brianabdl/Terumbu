@@ -26,5 +26,5 @@ test('hides only internal events from the client', function () {
         fn (ActivityType $type) => ! $type->isClientVisible(),
     ));
 
-    expect($internal)->toBe([ActivityType::ProjectCodeRotated, ActivityType::TrackerOpened]);
+    expect($internal)->toBe([ActivityType::ProjectCodeRotated, ActivityType::TrackerOpened, ActivityType::WhatsappShareOpened]);
 });

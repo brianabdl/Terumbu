@@ -9,6 +9,7 @@ import ProjectStatusBadge from '@/components/project-status-badge';
 import ReasonDialog from '@/components/reason-dialog';
 import ReefMeter from '@/components/reef-meter';
 import RupiahInput from '@/components/rupiah-input';
+import ShareButton from '@/components/share-dialog';
 import StageTimeline from '@/components/stage-timeline';
 import StageUpdateDialog from '@/components/stage-update-dialog';
 import {
@@ -49,6 +50,7 @@ import type {
     Paginated,
     ProjectDetail,
     ProjectStage,
+    ShareMessage,
     TimelineItem,
 } from '@/types';
 
@@ -61,6 +63,7 @@ type Props = {
     types: Option[];
     can: { update: boolean; cancel: boolean; workOnStages: boolean };
     maxPhotos: number;
+    share: { number: string; messages: ShareMessage[] };
 };
 
 type StageAction = 'start' | 'complete' | 'submit';
@@ -138,6 +141,7 @@ export default function ProjectShow({
     types,
     can,
     maxPhotos,
+    share,
 }: Props) {
     const { currentTeam } = usePage().props;
     const route = {
@@ -174,6 +178,10 @@ export default function ProjectShow({
                   ? 'Tahap desain dikirim ke klien dengan menerbitkan versi desain.'
                   : null;
 
+        const stageShare = share.messages.find(
+            (message) => message.stageId === stage.id,
+        );
+
         return (
             <div className="grid gap-3">
                 {hint && <p className="text-small text-ink-muted">{hint}</p>}
@@ -204,6 +212,13 @@ export default function ProjectShow({
                         <MessageSquarePlus aria-hidden="true" />
                         Tambah kabar
                     </button>
+                    {stageShare && (
+                        <ShareButton
+                            message={stageShare}
+                            number={share.number}
+                            route={route}
+                        />
+                    )}
                 </div>
             </div>
         );
@@ -241,48 +256,64 @@ export default function ProjectShow({
                     </p>
                 </div>
 
-                {can.update && (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger
-                            className={reefButton({ variant: 'outline' })}
-                        >
-                            Ubah proyek
-                            <ChevronDown aria-hidden="true" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-60">
-                            <MenuItem onSelect={() => setDialog('details')}>
-                                Ubah detail
-                            </MenuItem>
-                            <MenuItem onSelect={() => setDialog('target')}>
-                                Ubah target selesai
-                            </MenuItem>
-                            <MenuItem onSelect={() => setDialog('value')}>
-                                Ubah nilai proyek
-                            </MenuItem>
-                            <MenuItem onSelect={() => setDialog('code')}>
-                                Ganti kode proyek
-                            </MenuItem>
-                            <DropdownMenuSeparator className="bg-line" />
-                            {project.status === 'on_hold' ? (
-                                <MenuItem onSelect={() => setDialog('resume')}>
-                                    Lanjutkan proyek
+                <div className="flex flex-wrap items-center gap-2">
+                    {share.messages
+                        .filter((message) => message.stageId === null)
+                        .map((message) => (
+                            <ShareButton
+                                key={message.key}
+                                message={message}
+                                number={share.number}
+                                route={route}
+                            />
+                        ))}
+                    {can.update && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger
+                                className={reefButton({ variant: 'outline' })}
+                            >
+                                Ubah proyek
+                                <ChevronDown aria-hidden="true" />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-60">
+                                <MenuItem onSelect={() => setDialog('details')}>
+                                    Ubah detail
                                 </MenuItem>
-                            ) : (
-                                <MenuItem onSelect={() => setDialog('hold')}>
-                                    Tunda proyek
+                                <MenuItem onSelect={() => setDialog('target')}>
+                                    Ubah target selesai
                                 </MenuItem>
-                            )}
-                            {can.cancel && (
-                                <MenuItem
-                                    onSelect={() => setDialog('cancel')}
-                                    danger
-                                >
-                                    Batalkan proyek
+                                <MenuItem onSelect={() => setDialog('value')}>
+                                    Ubah nilai proyek
                                 </MenuItem>
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                )}
+                                <MenuItem onSelect={() => setDialog('code')}>
+                                    Ganti kode proyek
+                                </MenuItem>
+                                <DropdownMenuSeparator className="bg-line" />
+                                {project.status === 'on_hold' ? (
+                                    <MenuItem
+                                        onSelect={() => setDialog('resume')}
+                                    >
+                                        Lanjutkan proyek
+                                    </MenuItem>
+                                ) : (
+                                    <MenuItem
+                                        onSelect={() => setDialog('hold')}
+                                    >
+                                        Tunda proyek
+                                    </MenuItem>
+                                )}
+                                {can.cancel && (
+                                    <MenuItem
+                                        onSelect={() => setDialog('cancel')}
+                                        danger
+                                    >
+                                        Batalkan proyek
+                                    </MenuItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                </div>
             </header>
 
             <StatusBanner project={project} />

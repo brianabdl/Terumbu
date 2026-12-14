@@ -428,15 +428,16 @@ from a phone and the studio sees the result.
 
 Covers WAS-001–007, F10 §4 templates.
 
-- [ ] Message builder with the six templates, studio voice, tracker link and
-      code, change-note truncation at 200 characters.
-- [ ] *Kirim ke klien* button with a preview the member can edit for this
+- [x] Message builder with the six templates (`ShareTemplate`,
+      `ShareMessage`), studio voice, tracker link and code, change-note
+      truncation at 200 characters.
+- [x] *Kirim ke klien* button with a preview the member can edit for this
       send (Should), opening `wa.me`.
-- [ ] `whatsapp.share_opened` event (internal).
-- [ ] Place the button after project creation, on stages awaiting approval
-      and on project completion. Later steps add it for versions (S12),
-      due instalments (S16) and site updates (S18).
-- [ ] Tests: AC-F10-01, AC-F10-02 for every template.
+- [x] `whatsapp.share_opened` event (internal, template only).
+- [x] Place the button after project creation (project page header), on
+      stages awaiting approval and on project completion. Later steps add
+      it for versions (S12), due instalments (S16) and site updates (S18).
+- [x] Tests: AC-F10-01, AC-F10-02 for every template.
 
 **Done when:** J2 runs end to end through WhatsApp on a real phone.
 

@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PrivateFileController;
 use App\Http\Controllers\ProjectChangeController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectShareController;
 use App\Http\Controllers\StageController;
 use App\Http\Controllers\StageTemplateController;
 use App\Http\Controllers\Teams\TeamInvitationController;
@@ -56,6 +57,8 @@ Route::prefix('{current_team}')
                 Route::post('projects/{project}/cancel', 'cancel')->name('projects.cancel');
                 Route::post('projects/{project}/code', 'rotateCode')->name('projects.rotate-code');
             });
+
+            Route::post('projects/{project}/share', [ProjectShareController::class, 'store'])->name('projects.share');
 
             Route::controller(StageController::class)->group(function () {
                 Route::get('projects/{project}/stages', 'edit')->name('projects.stages.edit');

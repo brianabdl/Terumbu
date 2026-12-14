@@ -91,3 +91,11 @@ export type Paginated<T> = {
 };
 
 export type Option = { value: string; label: string };
+
+export type ShareMessage = {
+    key: string;
+    template: string;
+    stageId: number | null;
+    label: string;
+    text: string;
+};
