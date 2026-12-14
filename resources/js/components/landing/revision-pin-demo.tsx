@@ -197,9 +197,23 @@ export default function RevisionPinDemo() {
             setIsModelLoaded(true);
             turnWithScroll(scrollYProgress.get());
         };
+        // A wheel or zoom-button move also hands the camera to the visitor,
+        // so scrolling the page afterwards does not undo their zoom.
+        const handleCamera = (event: Event) => {
+            if (
+                (event as CustomEvent<{ source: string }>).detail?.source ===
+                'user-interaction'
+            ) {
+                markInteracted();
+            }
+        };
         viewer.addEventListener('load', handleLoad);
+        viewer.addEventListener('camera-change', handleCamera);
 
-        return () => viewer.removeEventListener('load', handleLoad);
+        return () => {
+            viewer.removeEventListener('load', handleLoad);
+            viewer.removeEventListener('camera-change', handleCamera);
+        };
     }, [isViewerDefined]);
 
     function markInteracted() {
