@@ -54,4 +54,13 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_confirmed_at' => 'datetime',
         ];
     }
+
+    /**
+     * A member of a demo studio (F15). Demo accounts keep their password,
+     * email and studios so the next judge finds them working.
+     */
+    public function isDemo(): bool
+    {
+        return $this->teams()->where('is_demo', true)->exists();
+    }
 }

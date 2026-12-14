@@ -41,6 +41,12 @@ class DeleteTeamRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                if ($this->team()->is_demo) {
+                    $validator->errors()->add('name', 'Akun demo tidak bisa diubah.');
+
+                    return;
+                }
+
                 if ($this->input('name') !== $this->team()->name) {
                     $validator->errors()->add('name', __('The team name does not match.'));
 

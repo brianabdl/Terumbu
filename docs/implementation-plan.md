@@ -707,19 +707,25 @@ read how data is used.
 Covers DEM-001–010, D-022, NFR-OPS-005.
 
 - [x] Demo mode config flag (built in S22 with the panel).
-- [ ] Fixed seeders: *Studio Ruang Lapang* with owner, admin and member, a
-      second studio, projects (a)–(h), the demo house GLB with two or more
-      versions and pins with saved views (v2 made with Claude through the
-      Blender MCP from `demo-house.blend`, reviewed before export to
-      `public/models`), realistic history, a published
-      profile with three or more completed projects. Fictional data only
-      (`.ai/rules/seeders.md`).
-- [ ] Reset command that re-seeds only demo studios and refuses outside demo
-      mode.
-- [ ] Demo accounts cannot change password or email or delete the studio:
-      `Akun demo tidak bisa diubah.`
-- [ ] Credentials and codes in the *Coba demo* panel.
-- [ ] Tests: AC-F15-01 to AC-F15-03.
+- [x] Fixed seeders (`DemoSeeder`, called by `DatabaseSeeder`): *Studio
+      Ruang Lapang* with owner, admin and member, a second studio
+      (*Studio Kayu Manis*), projects (a)–(h) as `TRB-DM2A` to `TRB-DM2H`
+      plus `TRB-DM3G` and `TRB-DM4G`, the demo house GLB with two versions
+      and pins with saved views, realistic history (every step runs through
+      the app's own actions with the clock set back), a published profile
+      with three completed projects. Fictional data only, numbers
+      `+62 812-0000-00xx`. Dates are counted from today so late and overdue
+      stay true.
+- [ ] Demo house v2 made with Claude through the Blender MCP from
+      `demo-house.blend`, reviewed by the developer before export to
+      `public/models`. Until then both versions use `house-cempaka.glb`.
+- [x] Reset command (`php artisan demo:reset`) that re-seeds only demo
+      studios and refuses outside demo mode.
+- [x] Demo accounts cannot change password or email, delete themselves or
+      the studio: `Akun demo tidak bisa diubah.`
+- [x] Credentials and codes in the *Coba demo* panel (S22); demo password
+      from `DEMO_PASSWORD`.
+- [x] Tests: AC-F15-01 to AC-F15-03, reset isolation.
 
 **Done when:** a fresh seed shows every state in both the studio view and
 the tracker.
