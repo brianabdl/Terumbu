@@ -1,6 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
-import { Box, Hand, LogOut, MessageCircle } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Box, ChevronDown, Hand, LogOut, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import ActivityTimeline from '@/components/activity-timeline';
 import CostTable from '@/components/cost-table';
 import InstalmentList from '@/components/instalment-list';
@@ -13,6 +14,7 @@ import StatusBadge from '@/components/status-badge';
 import StudioMark from '@/components/studio-mark';
 import { formatDate, formatRupiah } from '@/lib/format';
 import { reefButton } from '@/lib/reef-button';
+import { stageFocus } from '@/lib/stage-focus';
 import { cn } from '@/lib/utils';
 import { design, leave } from '@/routes/tracker';
 import { approve, revision } from '@/routes/tracker/stages';
@@ -68,6 +70,8 @@ type Props = {
 
 type Decision = { mode: 'approve' | 'revision'; stage: ProjectStage };
 
+type Tab = 'tahap' | 'pembayaran' | 'biaya' | 'lapangan' | 'riwayat';
+
 /**
  * The client's project (TRK-007, DESIGN.md §7): the studio leads, then where
  * the project is in one line, the one thing to do, the title block, the
@@ -104,6 +108,95 @@ export default function TrackerShow({
         cancelled: `Proyek dibatalkan${project.statusReason ? `: ${project.statusReason}` : ''}`,
     }[project.status];
 
+    const tabs = (
+        [
+            { id: 'tahap', label: 'Tahap', shown: true },
+            {
+                id: 'pembayaran',
+                label: 'Pembayaran',
+                shown: payments.instalments.length > 0,
+                flagged: payments.instalments.some(
+                    (instalment) =>
+                        instalment.status === 'due' ||
+                        instalment.status === 'overdue',
+                ),
+            },
+            { id: 'biaya', label: 'Biaya', shown: costs !== null },
+            {
+                id: 'lapangan',
+                label: 'Kabar lapangan',
+                shown: siteStages.length > 0,
+            },
+            { id: 'riwayat', label: 'Riwayat', shown: true },
+        ] satisfies {
+            id: Tab;
+            label: string;
+            shown: boolean;
+            flagged?: boolean;
+        }[]
+    ).filter((item) => item.shown);
+
+    // The open section lives in the URL (?bagian=) so a reload, the back
+    // button and a shared link land on it; history paging opens Riwayat.
+    const [path, search = ''] = usePage().url.split('?');
+    const query = new URLSearchParams(search);
+    const [selectedTab, setSelectedTab] = useState<string>(
+        () =>
+            query.get('bagian') ??
+            (query.has('riwayat') || query.has('kategori')
+                ? 'riwayat'
+                : 'tahap'),
+    );
+    const tab: Tab =
+        tabs.find((item) => item.id === selectedTab)?.id ?? 'tahap';
+
+    const showTab = (id: Tab) => {
+        setSelectedTab(id);
+        query.set('bagian', id);
+        router.replace({
+            url: `${path}?${query.toString()}`,
+            preserveScroll: true,
+            preserveState: true,
+        });
+    };
+
+    const moveTab = (event: KeyboardEvent<HTMLButtonElement>) => {
+        const position = tabs.findIndex((item) => item.id === tab);
+        const target = {
+            ArrowRight: (position + 1) % tabs.length,
+            ArrowLeft: (position - 1 + tabs.length) % tabs.length,
+            Home: 0,
+            End: tabs.length - 1,
+        }[event.key];
+
+        if (target === undefined) {
+            return;
+        }
+
+        event.preventDefault();
+        showTab(tabs[target].id);
+        document.getElementById(`tab-${tabs[target].id}`)?.focus();
+    };
+
+    // Long lists fold to what matters now until the client asks for all.
+    const [allStages, setAllStages] = useState(false);
+    const focus = stageFocus(stages);
+    const shownStages = allStages
+        ? stages
+        : stages.slice(focus.start, focus.end);
+
+    const [allInstalments, setAllInstalments] = useState(false);
+    const openInstalments = payments.instalments.filter(
+        (instalment) =>
+            instalment.status !== 'paid' && instalment.status !== 'cancelled',
+    );
+    const foldedInstalments =
+        allInstalments || openInstalments.length === 0
+            ? 0
+            : payments.instalments.length - openInstalments.length;
+    const shownInstalments =
+        foldedInstalments > 0 ? openInstalments : payments.instalments;
+
     const decide = (mode: Decision['mode'], stage: ProjectStage) =>
         setDecision({ mode, stage });
 
@@ -137,7 +230,7 @@ export default function TrackerShow({
         <>
             <Head title={project.title} />
 
-            <main className="mx-auto grid max-w-[480px] gap-4 px-3 pt-3 sm:px-5 sm:pt-10 md:max-w-[640px] lg:max-w-[1100px] lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-6">
+            <main className="mx-auto grid max-w-[480px] grid-cols-[minmax(0,1fr)] gap-4 px-3 pt-3 sm:px-5 sm:pt-10 md:max-w-[640px] lg:max-w-[1100px] lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-6">
                 <article className="rounded-sheet border border-line bg-white p-5 sm:p-8 lg:col-start-2 lg:row-start-1 lg:p-6">
                     <header className="flex items-center gap-3 border-b border-line pb-5">
                         <StudioMark
@@ -224,7 +317,7 @@ export default function TrackerShow({
                     </dl>
                 </article>
 
-                <div className="grid gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:gap-6">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:gap-6">
                     <section
                         aria-label="Yang perlu dilakukan"
                         className={cn(
@@ -326,77 +419,116 @@ export default function TrackerShow({
                         )}
                     </section>
 
+                    <div className="sticky top-0 z-10 -mx-3 bg-paper px-3 py-2 sm:-mx-5 sm:px-5 lg:mx-0 lg:px-0">
+                        <div
+                            role="tablist"
+                            aria-label="Bagian proyek"
+                            className="flex gap-1 overflow-x-auto rounded-sheet border border-line bg-white p-1"
+                        >
+                            {tabs.map((item) => {
+                                const selected = item.id === tab;
+
+                                return (
+                                    <button
+                                        key={item.id}
+                                        id={`tab-${item.id}`}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={selected}
+                                        aria-controls={`panel-${item.id}`}
+                                        tabIndex={selected ? 0 : -1}
+                                        onClick={() => showTab(item.id)}
+                                        onKeyDown={moveTab}
+                                        className={cn(
+                                            'flex min-h-11 shrink-0 items-center gap-2 rounded-panel px-4 text-small font-semibold whitespace-nowrap transition-colors duration-150 ease-reef',
+                                            selected
+                                                ? 'bg-ink text-white'
+                                                : 'text-ink hover:bg-paper',
+                                        )}
+                                    >
+                                        {item.label}
+                                        {'flagged' in item && item.flagged && (
+                                            <>
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="size-2 rounded-full bg-waiting"
+                                                />
+                                                <span className="sr-only">
+                                                    , ada tagihan jatuh tempo
+                                                </span>
+                                            </>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+
                     <section
-                        aria-labelledby="stages-heading"
+                        id={`panel-${tab}`}
+                        role="tabpanel"
+                        aria-labelledby={`tab-${tab}`}
                         className="rounded-sheet border border-line bg-white p-5 sm:p-8"
                     >
-                        <h2
-                            id="stages-heading"
-                            className="mb-6 text-heading font-bold"
-                        >
-                            Tahap
-                        </h2>
-                        <StageTimeline
-                            stages={stages}
-                            actions={stageActions}
-                            showUpdates={(stage) =>
-                                stage.kind !== 'construction'
-                            }
-                        />
-                    </section>
+                        {tab === 'tahap' && (
+                            <div className="grid gap-6">
+                                {!allStages && focus.start > 0 && (
+                                    <FoldButton
+                                        onClick={() => setAllStages(true)}
+                                    >
+                                        Tampilkan {focus.start} tahap sebelumnya
+                                    </FoldButton>
+                                )}
+                                <StageTimeline
+                                    stages={shownStages}
+                                    actions={stageActions}
+                                    showUpdates={(stage) =>
+                                        stage.kind !== 'construction'
+                                    }
+                                />
+                                {!allStages && focus.end < stages.length && (
+                                    <FoldButton
+                                        onClick={() => setAllStages(true)}
+                                    >
+                                        Tampilkan {stages.length - focus.end}{' '}
+                                        tahap berikutnya
+                                    </FoldButton>
+                                )}
+                            </div>
+                        )}
 
-                    {payments.instalments.length > 0 && (
-                        <section
-                            aria-labelledby="payments-heading"
-                            className="rounded-sheet border border-line bg-white p-5 sm:p-8"
-                        >
-                            <h2
-                                id="payments-heading"
-                                className="mb-6 text-heading font-bold"
-                            >
-                                Pembayaran
-                            </h2>
-                            <InstalmentList
-                                instalments={payments.instalments}
-                            />
-                            <p className="mt-4 text-small text-ink-muted">
-                                Terumbu hanya mencatat pembayaran. Uang tidak
-                                diproses di aplikasi ini.
-                            </p>
-                        </section>
-                    )}
-
-                    {costs && (
-                        <section
-                            aria-labelledby="costs-heading"
-                            className="rounded-sheet border border-line bg-white p-5 sm:p-8"
-                        >
-                            <h2
-                                id="costs-heading"
-                                className="mb-6 text-heading font-bold"
-                            >
-                                Biaya
-                            </h2>
-                            <CostTable costs={costs} />
-                            {costs.showsActual && (
-                                <p className="mt-4 text-small text-ink-muted">
-                                    Realisasi biaya diperbarui oleh studio.
+                        {tab === 'pembayaran' && (
+                            <div className="grid gap-4">
+                                <InstalmentList
+                                    instalments={shownInstalments}
+                                />
+                                {foldedInstalments > 0 && (
+                                    <FoldButton
+                                        onClick={() => setAllInstalments(true)}
+                                    >
+                                        Tampilkan {foldedInstalments} cicilan
+                                        yang sudah lunas
+                                    </FoldButton>
+                                )}
+                                <p className="text-small text-ink-muted">
+                                    Terumbu hanya mencatat pembayaran. Uang
+                                    tidak diproses di aplikasi ini.
                                 </p>
-                            )}
-                        </section>
-                    )}
+                            </div>
+                        )}
 
-                    {siteStages.length > 0 && (
-                        <section
-                            aria-labelledby="site-heading"
-                            className="rounded-sheet border border-line bg-white p-5 sm:p-8"
-                        >
-                            <h2
-                                id="site-heading"
-                                className="mb-6 text-heading font-bold"
-                            >
-                                Kabar lapangan
-                            </h2>
+                        {tab === 'biaya' && costs && (
+                            <div className="grid gap-4">
+                                <CostTable costs={costs} />
+                                {costs.showsActual && (
+                                    <p className="text-small text-ink-muted">
+                                        Realisasi biaya diperbarui oleh studio.
+                                    </p>
+                                )}
+                            </div>
+                        )}
+
+                        {tab === 'lapangan' && (
                             <div className="grid gap-8">
                                 {siteStages.map((stage) => (
                                     <div key={stage.id} className="grid gap-3">
@@ -407,24 +539,15 @@ export default function TrackerShow({
                                     </div>
                                 ))}
                             </div>
-                        </section>
-                    )}
+                        )}
 
-                    <section
-                        aria-labelledby="history-heading"
-                        className="rounded-sheet border border-line bg-white p-5 sm:p-8"
-                    >
-                        <h2
-                            id="history-heading"
-                            className="mb-6 text-heading font-bold"
-                        >
-                            Riwayat
-                        </h2>
-                        <ActivityTimeline
-                            history={history}
-                            categories={historyCategories}
-                            activeCategory={historyCategory}
-                        />
+                        {tab === 'riwayat' && (
+                            <ActivityTimeline
+                                history={history}
+                                categories={historyCategories}
+                                activeCategory={historyCategory}
+                            />
+                        )}
                     </section>
                 </div>
 
@@ -522,5 +645,27 @@ function DecisionButtons({
                 Minta revisi
             </button>
         </div>
+    );
+}
+
+function FoldButton({
+    onClick,
+    children,
+}: {
+    onClick: () => void;
+    children: ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={cn(
+                reefButton({ variant: 'outline', size: 'sm' }),
+                'w-full',
+            )}
+        >
+            <ChevronDown aria-hidden="true" />
+            {children}
+        </button>
     );
 }
