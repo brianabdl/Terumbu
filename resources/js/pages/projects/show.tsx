@@ -27,7 +27,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Spinner } from '@/components/ui/spinner';
-import { formatDate, formatRupiah } from '@/lib/format';
+import { formatDate, formatRupiah, formatTimeAgo } from '@/lib/format';
 import { reefButton } from '@/lib/reef-button';
 import { reefInput } from '@/lib/reef-input';
 import { cn } from '@/lib/utils';
@@ -233,6 +233,11 @@ export default function ProjectShow({
                             status={project.status}
                             isLate={project.isLate}
                         />
+                    </p>
+                    <p className="mt-2 text-small text-ink-muted">
+                        {project.clientLastSeenAt
+                            ? `Dilihat klien ${formatTimeAgo(project.clientLastSeenAt)}`
+                            : 'Klien belum membuka proyek ini'}
                     </p>
                 </div>
 

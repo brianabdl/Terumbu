@@ -8,6 +8,7 @@ use App\Http\Controllers\StageController;
 use App\Http\Controllers\StageTemplateController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Controllers\TrackerController;
+use App\Http\Controllers\TrackerStageController;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\EnsureTrackerSession;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +24,11 @@ Route::controller(TrackerController::class)->group(function () {
         Route::get('lacak/{code}', 'show')->name('tracker.show');
         Route::post('lacak/{code}/keluar', 'leave')->name('tracker.leave');
     });
+});
+
+Route::middleware(EnsureTrackerSession::class)->controller(TrackerStageController::class)->group(function () {
+    Route::post('lacak/{code}/tahap/{stage}/setujui', 'approve')->whereNumber('stage')->name('tracker.stages.approve');
+    Route::post('lacak/{code}/tahap/{stage}/revisi', 'revision')->whereNumber('stage')->name('tracker.stages.revision');
 });
 
 Route::get('files/{path}', PrivateFileController::class)

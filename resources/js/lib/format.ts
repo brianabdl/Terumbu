@@ -74,3 +74,33 @@ export function formatTime(value: string | Date): string {
 export function formatDateTime(value: string | Date): string {
     return `${formatDate(value)}, ${formatTime(value)}`;
 }
+
+/**
+ * How long ago, in plain words: `baru saja`, `5 menit lalu`, `2 jam lalu`,
+ * `3 hari lalu`, then the date (TRK-015).
+ */
+export function formatTimeAgo(
+    value: string | Date,
+    now: Date = new Date(),
+): string {
+    const then = typeof value === 'string' ? new Date(value) : value;
+    const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
+
+    if (minutes < 1) {
+        return 'baru saja';
+    }
+
+    if (minutes < 60) {
+        return `${minutes} menit lalu`;
+    }
+
+    const hours = Math.floor(minutes / 60);
+
+    if (hours < 24) {
+        return `${hours} jam lalu`;
+    }
+
+    const days = Math.floor(hours / 24);
+
+    return days < 7 ? `${days} hari lalu` : formatDate(then);
+}

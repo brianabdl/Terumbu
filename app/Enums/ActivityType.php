@@ -29,6 +29,7 @@ enum ActivityType: string
     case StageCompleted = 'stage.completed';
     case StageUpdatePosted = 'stage.update_posted';
     case StagePlanChanged = 'stage.plan_changed';
+    case TrackerOpened = 'tracker.opened';
 
     public function category(): ActivityCategory
     {
@@ -40,7 +41,8 @@ enum ActivityType: string
             self::ProjectResumed,
             self::ProjectCompleted,
             self::ProjectCancelled,
-            self::ProjectCodeRotated => ActivityCategory::Project,
+            self::ProjectCodeRotated,
+            self::TrackerOpened => ActivityCategory::Project,
             self::StageStarted,
             self::StageSubmitted,
             self::StageRevisionRequested,
@@ -54,7 +56,8 @@ enum ActivityType: string
     public function isClientVisible(): bool
     {
         return match ($this) {
-            self::ProjectCodeRotated => false,
+            self::ProjectCodeRotated,
+            self::TrackerOpened => false,
             default => true,
         };
     }
@@ -87,6 +90,7 @@ enum ActivityType: string
             self::StageUpdatePosted => "{$actorName} menambahkan kabar di tahap {$data['stage']}"
                 .((int) ($data['photos'] ?? 0) > 0 ? " ({$data['photos']} foto)" : ''),
             self::StagePlanChanged => "{$actorName} mengubah rencana tahap: ".self::planChanges($data),
+            self::TrackerOpened => "{$actorName} membuka halaman proyek",
         };
     }
 

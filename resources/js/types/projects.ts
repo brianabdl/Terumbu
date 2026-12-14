@@ -25,6 +25,8 @@ export type ProjectDetail = ProjectCard & {
     statusReason: string | null;
     completedAt: string | null;
     clientWhatsapp: string;
+    /** When the client last had the tracker open (TRK-015). */
+    clientLastSeenAt: string | null;
 };
 
 export type StageStatusValue =
@@ -66,6 +68,8 @@ export type ProjectStage = {
     blockedBy: string | null;
     /** The client's latest revision note while the stage is reworked. */
     revisionNote: string | null;
+    /** What the client confirms, while the stage awaits approval (STG-011). */
+    approvalStatement: string | null;
     updates: StageUpdateItem[];
 };
 

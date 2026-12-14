@@ -23,10 +23,11 @@ use Symfony\Component\HttpFoundation\Cookie;
  * @property string $token_hash
  * @property Carbon $expires_at
  * @property Carbon|null $last_seen_at
+ * @property Carbon|null $last_opened_on
  * @property-read Project $project
  * @property-read Client $client
  */
-#[Fillable(['project_id', 'client_id', 'token_hash', 'expires_at', 'last_seen_at'])]
+#[Fillable(['project_id', 'client_id', 'token_hash', 'expires_at', 'last_seen_at', 'last_opened_on'])]
 class TrackerSession extends Model
 {
     public const string COOKIE = 'terumbu_lacak';
@@ -143,6 +144,7 @@ class TrackerSession extends Model
         return [
             'expires_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'last_opened_on' => 'date',
         ];
     }
 }

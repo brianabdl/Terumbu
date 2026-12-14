@@ -10,9 +10,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Lets a tracker request through only when this device holds a live session
- * for the project in the URL (NFR-SEC-002). Anything else goes to the entry
- * page with the code filled in. The session is put on the request as
- * `trackerSession` for the controllers.
+ * for the project in the URL (NFR-SEC-002). A page view without one goes to
+ * the entry page with the code filled in; an action is refused with 403.
+ * The session is put on the request as `trackerSession` for the controllers.
  */
 class EnsureTrackerSession
 {
@@ -34,6 +34,10 @@ class EnsureTrackerSession
 
         if ($session === null || $session->isExpired()) {
             $session?->delete();
+
+            // Actions such as approving are the client's alone (STG-015): a
+            // request without their session is refused, even from a studio.
+            abort_unless($request->isMethodSafe(), 403);
 
             return to_route('tracker.entry', array_filter(['kode' => $code]))
                 ->with('trackerNotice', $session === null ? null : self::EXPIRED);

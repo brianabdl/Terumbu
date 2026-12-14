@@ -49,6 +49,15 @@ final class WhatsApp
     }
 
     /**
+     * A `wa.me` link that opens a chat with the number, the message typed in
+     * and ready to send (TRK-010, F10).
+     */
+    public static function chatUrl(string $e164, string $message): string
+    {
+        return 'https://wa.me/'.ltrim($e164, '+').'?text='.rawurlencode($message);
+    }
+
+    /**
      * Split the national part of a stored number into 3, 4 and the rest.
      *
      * @return array{string, string, string}

@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { formatDate, formatDateTime, formatRupiah, formatTime } from './format';
+import {
+    formatDate,
+    formatDateTime,
+    formatRupiah,
+    formatTime,
+    formatTimeAgo,
+} from './format';
 
 describe('formatRupiah', () => {
     test.each([
@@ -31,5 +37,19 @@ describe('dates and times in WIB', () => {
 
     test('shows midnight as 00.00', () => {
         expect(formatTime('2026-12-13T17:00:00Z')).toBe('00.00 WIB');
+    });
+});
+
+describe('formatTimeAgo', () => {
+    const now = new Date('2027-01-12T07:00:00Z');
+
+    test.each([
+        ['2027-01-12T06:59:40Z', 'baru saja'],
+        ['2027-01-12T06:55:00Z', '5 menit lalu'],
+        ['2027-01-12T05:00:00Z', '2 jam lalu'],
+        ['2027-01-09T07:00:00Z', '3 hari lalu'],
+        ['2026-12-20T07:00:00Z', '20 Des 2026'],
+    ])('reads %s as %s', (value, expected) => {
+        expect(formatTimeAgo(value, now)).toBe(expected);
     });
 });

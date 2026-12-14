@@ -1,38 +1,74 @@
 import { Head, Link } from '@inertiajs/react';
-import { LogOut } from 'lucide-react';
+import { Hand, LogOut, MessageCircle } from 'lucide-react';
+import { useState } from 'react';
+import ActivityTimeline from '@/components/activity-timeline';
 import DeviceProjectList from '@/components/device-project-list';
 import type { DeviceProject } from '@/components/device-project-list';
 import ReefMeter from '@/components/reef-meter';
+import StageDecisionSheet from '@/components/stage-decision-sheet';
+import StageTimeline from '@/components/stage-timeline';
+import StatusBadge from '@/components/status-badge';
 import StudioMark from '@/components/studio-mark';
+import { formatDate } from '@/lib/format';
 import { reefButton } from '@/lib/reef-button';
 import { cn } from '@/lib/utils';
 import { leave } from '@/routes/tracker';
-import type { ProjectStatusValue } from '@/types';
+import { approve, revision } from '@/routes/tracker/stages';
+import type {
+    Option,
+    Paginated,
+    ProjectStage,
+    ProjectStatusValue,
+    TimelineItem,
+} from '@/types';
+
+type NextAction = { type: 'stage_approval'; stageId: number };
 
 type Props = {
-    studio: { name: string; logoUrl: string | null };
+    studio: { name: string; logoUrl: string | null; chatUrl: string | null };
     project: {
         code: string;
         title: string;
         status: ProjectStatusValue;
         statusReason: string | null;
+        isLate: boolean;
+        targetDate: string;
         progress: { done: number; total: number };
+        statusLine: string;
     };
     client: { name: string; whatsapp: string };
+    stages: ProjectStage[];
+    nextAction: NextAction | null;
+    history: Paginated<TimelineItem>;
+    historyCategories: Option[];
+    historyCategory: string | null;
     deviceProjects: DeviceProject[];
 };
 
+type Decision = { mode: 'approve' | 'revision'; stage: ProjectStage };
+
 /**
- * The client's project (DESIGN.md §7, tracker). The studio leads; the
- * project and its reef progress follow. Stages, approvals and the rest of
- * TRK-007 fill this page in S10.
+ * The client's project (TRK-007, DESIGN.md §7): the studio leads, then where
+ * the project is in one line, the one thing to do, the title block, the
+ * stages and the history. Designed at 360px first.
  */
 export default function TrackerShow({
     studio,
     project,
     client,
+    stages,
+    nextAction,
+    history,
+    historyCategories,
+    historyCategory,
     deviceProjects,
 }: Props) {
+    const [decision, setDecision] = useState<Decision | null>(null);
+    const running = project.status === 'active';
+    const nextStage = nextAction
+        ? stages.find((stage) => stage.id === nextAction.stageId)
+        : undefined;
+
     const banner = {
         active: null,
         on_hold: `Proyek ditunda${project.statusReason ? `: ${project.statusReason}` : ''}`,
@@ -40,11 +76,24 @@ export default function TrackerShow({
         cancelled: `Proyek dibatalkan${project.statusReason ? `: ${project.statusReason}` : ''}`,
     }[project.status];
 
+    const decide = (mode: Decision['mode'], stage: ProjectStage) =>
+        setDecision({ mode, stage });
+
+    // The next-action card already carries the first stage's buttons.
+    const stageActions = (stage: ProjectStage) =>
+        running &&
+        stage.id !== nextStage?.id &&
+        stage.status === 'awaiting_approval' &&
+        stage.kind !== 'design' &&
+        stage.approvalStatement ? (
+            <DecisionButtons stage={stage} onDecide={decide} />
+        ) : null;
+
     return (
         <>
             <Head title={project.title} />
 
-            <main className="mx-auto grid max-w-[480px] gap-6 px-3 pt-4 sm:px-5 sm:pt-10">
+            <main className="mx-auto grid max-w-[480px] gap-4 px-3 pt-3 sm:px-5 sm:pt-10">
                 <article className="rounded-sheet border border-line bg-white p-5 sm:p-8">
                     <header className="flex items-center gap-3 border-b border-line pb-5">
                         <StudioMark
@@ -69,11 +118,15 @@ export default function TrackerShow({
                         className="mt-6"
                     />
 
+                    <p className="mt-5 text-center font-semibold">
+                        {project.statusLine}
+                    </p>
+
                     {banner && (
                         <p
                             role="status"
                             className={cn(
-                                'mt-6 rounded-panel border px-4 py-3 font-semibold',
+                                'mt-5 rounded-panel border px-4 py-3 font-semibold',
                                 project.status === 'completed'
                                     ? 'border-transparent bg-success-soft text-success'
                                     : 'border-line bg-paper',
@@ -82,10 +135,115 @@ export default function TrackerShow({
                             {banner}
                         </p>
                     )}
+
+                    <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-line bg-line">
+                        <div className="bg-white p-4">
+                            <dt className="text-small text-ink-muted">Tahap</dt>
+                            <dd className="mt-1 font-semibold tabular-nums">
+                                {project.progress.done} dari{' '}
+                                {project.progress.total} selesai
+                            </dd>
+                        </div>
+                        <div className="bg-white p-4">
+                            <dt className="text-small text-ink-muted">
+                                Target selesai
+                            </dt>
+                            <dd className="mt-1 font-semibold tabular-nums">
+                                {formatDate(project.targetDate)}
+                            </dd>
+                            {project.isLate && (
+                                <dd className="mt-2">
+                                    <StatusBadge status="late" />
+                                </dd>
+                            )}
+                        </div>
+                    </dl>
                 </article>
 
+                <section
+                    aria-label="Yang perlu dilakukan"
+                    className={cn(
+                        'rounded-sheet border p-5 sm:p-8',
+                        nextStage
+                            ? 'border-waiting bg-white'
+                            : 'border-line bg-white',
+                    )}
+                >
+                    {nextStage && nextStage.approvalStatement ? (
+                        <div className="grid gap-4">
+                            <p className="flex items-center gap-2 text-small font-semibold text-waiting">
+                                <Hand aria-hidden="true" className="size-4" />
+                                Menunggu persetujuan Anda
+                            </p>
+                            <h2 className="text-heading font-bold">
+                                {nextStage.name} siap disetujui
+                            </h2>
+                            <p className="text-ink-muted">
+                                Periksa hasil tahap ini di bawah. Setujui jika
+                                sudah sesuai, atau minta revisi dengan catatan.
+                            </p>
+                            <DecisionButtons
+                                stage={nextStage}
+                                onDecide={decide}
+                            />
+                        </div>
+                    ) : (
+                        <p className="text-center text-ink-muted">
+                            Tidak ada yang perlu dilakukan sekarang.
+                        </p>
+                    )}
+                </section>
+
+                <section
+                    aria-labelledby="stages-heading"
+                    className="rounded-sheet border border-line bg-white p-5 sm:p-8"
+                >
+                    <h2
+                        id="stages-heading"
+                        className="mb-6 text-heading font-bold"
+                    >
+                        Tahap
+                    </h2>
+                    <StageTimeline stages={stages} actions={stageActions} />
+                </section>
+
+                <section
+                    aria-labelledby="history-heading"
+                    className="rounded-sheet border border-line bg-white p-5 sm:p-8"
+                >
+                    <h2
+                        id="history-heading"
+                        className="mb-6 text-heading font-bold"
+                    >
+                        Riwayat
+                    </h2>
+                    <ActivityTimeline
+                        history={history}
+                        categories={historyCategories}
+                        activeCategory={historyCategory}
+                    />
+                </section>
+
+                {studio.chatUrl && (
+                    <a
+                        href={studio.chatUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                            reefButton({ variant: 'outline' }),
+                            'w-full',
+                        )}
+                    >
+                        <MessageCircle aria-hidden="true" />
+                        Chat studio
+                    </a>
+                )}
+
                 {deviceProjects.length > 0 && (
-                    <section aria-labelledby="other-projects" className="px-2">
+                    <section
+                        aria-labelledby="other-projects"
+                        className="px-2 pt-4"
+                    >
                         <h2
                             id="other-projects"
                             className="text-subheading font-semibold"
@@ -96,7 +254,7 @@ export default function TrackerShow({
                     </section>
                 )}
 
-                <section className="grid gap-3 px-2">
+                <section className="grid gap-3 px-2 pt-4">
                     <p className="text-small text-ink-muted">
                         Dibuka sebagai {client.name},{' '}
                         <span className="tabular-nums">{client.whatsapp}</span>
@@ -115,6 +273,46 @@ export default function TrackerShow({
                     </Link>
                 </section>
             </main>
+
+            {decision && decision.stage.approvalStatement && (
+                <StageDecisionSheet
+                    mode={decision.mode}
+                    stageName={decision.stage.name}
+                    statement={decision.stage.approvalStatement}
+                    action={(decision.mode === 'approve' ? approve : revision)({
+                        code: project.code,
+                        stage: decision.stage.id,
+                    })}
+                    onClose={() => setDecision(null)}
+                />
+            )}
         </>
+    );
+}
+
+function DecisionButtons({
+    stage,
+    onDecide,
+}: {
+    stage: ProjectStage;
+    onDecide: (mode: Decision['mode'], stage: ProjectStage) => void;
+}) {
+    return (
+        <div className="grid gap-3 sm:grid-cols-2">
+            <button
+                type="button"
+                onClick={() => onDecide('approve', stage)}
+                className={cn(reefButton(), 'w-full')}
+            >
+                Setujui tahap
+            </button>
+            <button
+                type="button"
+                onClick={() => onDecide('revision', stage)}
+                className={cn(reefButton({ variant: 'outline' }), 'w-full')}
+            >
+                Minta revisi
+            </button>
+        </div>
     );
 }

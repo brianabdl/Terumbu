@@ -400,18 +400,26 @@ reach any other project.
 Covers TRK-007–010, TRK-012, TRK-013, TRK-015, STG-011–014 client side, F03
 UI notes.
 
-- [ ] Tracker home per DESIGN.md §7 and TRK-007: studio header, title and
-      code, large reef meter, status line, next-action card, title block,
-      sections (stages, history; design, payments, costs and site sections
-      fill in later steps), *Chat studio*.
-- [ ] Approval bottom sheet with the exact statement; *Minta revisi* with a
-      required note; toasts per DESIGN.md §10.
-- [ ] Banners for on hold, completed and cancelled projects.
-- [ ] `tracker.opened` once per session per day and *Dilihat klien …* on the
+- [x] Tracker home per DESIGN.md §7 and TRK-007: studio header, title and
+      code, large reef meter, status line, next-action card, title block
+      (*Tahap* and *Target selesai* now; *Revisi* joins in S15, *Dibayar*
+      and *Sisa* in S17), sections (stages, history; design, payments,
+      costs and site sections fill in later steps), *Chat studio*.
+- [x] Approval bottom sheet with the exact statement; *Minta revisi* with a
+      required note; toasts per DESIGN.md §10. Client routes
+      `tracker.stages.approve` and `tracker.stages.revision`; a request
+      without the client's session gets 403.
+- [x] Banners for on hold, completed and cancelled projects; actions hidden
+      and refused by the server while the project is not active.
+- [x] `tracker.opened` once per session per day and *Dilihat klien …* on the
       studio side.
-- [ ] Props audit so nothing internal reaches the tracker (TRK-012).
-- [ ] Tests: AC-F03-02, AC-F03-03 (moved from S08), AC-F09-05, TRK-012
-      payload checks, banners.
+- [x] Props audit so nothing internal reaches the tracker (TRK-012). The
+      stage timeline props now come from one `StageTimeline` class shared
+      by the studio and the tracker.
+- [x] Tests: AC-F03-02, AC-F03-03 (moved from S08), TRK-012 payload checks,
+      AC-F13-02 (props part), banners. AC-F09-05 needs design versions and
+      instalments, so its test lands in S16 once both exist; S10 tests the
+      stage-approval part of TRK-009.
 
 **Done when:** a client can approve or request revision on a gated stage
 from a phone and the studio sees the result.
