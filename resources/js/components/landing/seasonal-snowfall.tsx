@@ -36,13 +36,14 @@ const crystalShapes: CrystalShape[] = [
 
 /**
  * Draws a six-armed ice crystal on a small canvas, so the flakes need no
- * image files.
+ * image files. Each arm is stroked twice: a wide outline in `edgeColor`
+ * that shows on the white sections, then a white core that shows on the
+ * dark hero.
  */
-function drawCrystal({
-    branchesAt,
-    branchLength,
-    branchAngle,
-}: CrystalShape): HTMLCanvasElement {
+function drawCrystal(
+    { branchesAt, branchLength, branchAngle }: CrystalShape,
+    edgeColor: string,
+): HTMLCanvasElement {
     const size = 64;
     const canvas = document.createElement('canvas');
     canvas.width = size;
@@ -53,12 +54,10 @@ function drawCrystal({
         return canvas;
     }
 
-    const arm = size / 2 - 3;
+    const arm = size / 2 - 4;
     const spread = (branchAngle * Math.PI) / 180;
     context.translate(size / 2, size / 2);
-    context.strokeStyle = '#ffffff';
     context.lineCap = 'round';
-    context.lineWidth = 3;
 
     for (let index = 0; index < 6; index++) {
         context.beginPath();
@@ -80,6 +79,11 @@ function drawCrystal({
             );
         }
 
+        context.strokeStyle = edgeColor;
+        context.lineWidth = 6;
+        context.stroke();
+        context.strokeStyle = '#ffffff';
+        context.lineWidth = 3;
         context.stroke();
         context.rotate(Math.PI / 3);
     }
@@ -99,15 +103,18 @@ type Flake = {
     crystal: HTMLCanvasElement;
 };
 
-const flakeCount = 55;
+/** How many flakes fill one screen's worth of page. */
+const flakesPerScreen = 55;
+/** Upper bound, so a very long page stays cheap to animate. */
+const maxFlakes = 600;
 
 function randomBetween(min: number, max: number): number {
     return min + Math.random() * (max - min);
 }
 
 /**
- * Flakes start spread over the whole area, so the hero opens mid-snowfall
- * instead of waiting for the first flakes to fall in from the top.
+ * Flakes start spread over the whole page, so it opens mid-snowfall instead
+ * of waiting for the first flakes to fall in from the top.
  */
 function createFlake(
     width: number,
@@ -128,8 +135,11 @@ function createFlake(
 }
 
 /**
- * Light crystal snowfall behind the hero during the holidays. Place it
- * inside a `relative` container; the content after it stacks on top.
+ * Light crystal snowfall over the whole landing page during the holidays.
+ * Place it as the first child of the page container. Flakes live in page
+ * coordinates: they fall from above the header down to the footer and
+ * scroll with the content. Only the viewport-sized canvas is fixed, which
+ * keeps it small however long the page is, and it ignores the pointer.
  */
 export default function SeasonalSnowfall() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -142,28 +152,43 @@ export default function SeasonalSnowfall() {
             return;
         }
 
-        const crystals = crystalShapes.map(drawCrystal);
+        const edgeColor =
+            getComputedStyle(document.documentElement)
+                .getPropertyValue('--color-ink-muted')
+                .trim() || '#56657a';
+        const crystals = crystalShapes.map((shape) =>
+            drawCrystal(shape, edgeColor),
+        );
+        const page = canvas.parentElement ?? document.documentElement;
         let width = 0;
-        let height = 0;
+        let viewportHeight = 0;
+        let pageHeight = 0;
         let flakes: Flake[] = [];
 
         const resize = () => {
             const ratio = window.devicePixelRatio || 1;
             width = canvas.offsetWidth;
-            height = canvas.offsetHeight;
+            viewportHeight = canvas.offsetHeight;
+            pageHeight = Math.max(page.offsetHeight, viewportHeight);
             canvas.width = width * ratio;
-            canvas.height = height * ratio;
+            canvas.height = viewportHeight * ratio;
             context.setTransform(ratio, 0, 0, ratio, 0, 0);
 
-            if (flakes.length === 0) {
-                flakes = Array.from({ length: flakeCount }, () =>
-                    createFlake(width, height, crystals),
-                );
+            const count = Math.min(
+                Math.round((flakesPerScreen * pageHeight) / viewportHeight),
+                maxFlakes,
+            );
+
+            while (flakes.length < count) {
+                flakes.push(createFlake(width, pageHeight, crystals));
             }
+
+            flakes.length = count;
         };
 
         const observer = new ResizeObserver(resize);
         observer.observe(canvas);
+        observer.observe(page);
         resize();
 
         let frame = 0;
@@ -172,14 +197,15 @@ export default function SeasonalSnowfall() {
         const draw = (time: number) => {
             const seconds = Math.min((time - lastTime) / 1000, 0.1);
             lastTime = time;
-            context.clearRect(0, 0, width, height);
+            const pageTop = page.getBoundingClientRect().top;
+            context.clearRect(0, 0, width, viewportHeight);
 
             for (const flake of flakes) {
                 flake.y += flake.fallSpeed * seconds;
                 flake.x += flake.drift * seconds;
                 flake.rotation += flake.spin * seconds;
 
-                if (flake.y - flake.size > height) {
+                if (flake.y - flake.size > pageHeight) {
                     flake.y = -flake.size;
                     flake.x = randomBetween(0, width);
                 }
@@ -190,9 +216,18 @@ export default function SeasonalSnowfall() {
                     flake.x = width + flake.size;
                 }
 
+                const screenY = flake.y + pageTop;
+
+                if (
+                    screenY + flake.size < 0 ||
+                    screenY - flake.size > viewportHeight
+                ) {
+                    continue;
+                }
+
                 context.save();
                 context.globalAlpha = flake.opacity;
-                context.translate(flake.x, flake.y);
+                context.translate(flake.x, screenY);
                 context.rotate(flake.rotation);
                 context.drawImage(
                     flake.crystal,
@@ -219,7 +254,7 @@ export default function SeasonalSnowfall() {
         <canvas
             ref={canvasRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full"
+            className="pointer-events-none fixed inset-0 z-10 h-full w-full"
         />
     );
 }

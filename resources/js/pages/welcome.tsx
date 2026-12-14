@@ -150,6 +150,7 @@ export default function Welcome() {
 
             <LandingMotion>
                 <div className="min-h-screen bg-white font-sans text-body text-ink antialiased">
+                    <SeasonalSnowfall />
                     <a
                         href="#konten"
                         className={cn(
@@ -160,7 +161,7 @@ export default function Welcome() {
                         Lewati ke konten
                     </a>
 
-                    <HeroBand background={<SeasonalSnowfall />}>
+                    <HeroBand>
                         <m.header
                             initial={{ opacity: 0, y: -12 }}
                             animate={{ opacity: 1, y: 0 }}

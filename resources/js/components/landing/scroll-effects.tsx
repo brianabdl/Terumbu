@@ -28,13 +28,7 @@ function useScrollValue<T extends number | string>(
  * fades a little and the band's bottom corners round off, so the page below
  * appears to slide over it.
  */
-export function HeroBand({
-    background,
-    children,
-}: {
-    background: ReactNode;
-    children: ReactNode;
-}) {
+export function HeroBand({ children }: { children: ReactNode }) {
     const ref = useRef<HTMLDivElement>(null);
     const { scrollYProgress } = useScroll({
         target: ref,
@@ -54,7 +48,6 @@ export function HeroBand({
             }}
             className="relative overflow-hidden bg-ink bg-drafting-grid text-white"
         >
-            {background}
             <m.div
                 style={{ y: sink, opacity: fade, scale: shrink }}
                 className="origin-top"
