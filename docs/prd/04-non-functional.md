@@ -37,7 +37,7 @@ Reference device: mid-range Android (4 GB RAM), Chrome, simulated "Fast 4G".
 | NFR-SEC-007 | All forms must validate input on the server with Form Requests. | Must | Feature tests for invalid input |
 | NFR-SEC-008 | Inertia props and logs must never contain secrets, other users' personal data, or another studio's data. | Must | Code review checklist |
 | NFR-SEC-009 | Approval, payment and activity records must be append-only at the application level. | Must | Tests that update and delete paths do not exist or are forbidden |
-| NFR-SEC-010 | Authentication must keep the starter's protections (email verification, password rules, optional 2FA and passkeys). | Must | Existing auth tests stay green |
+| NFR-SEC-010 | Authentication must keep the starter's protections (email verification, password rules, optional 2FA). | Must | Existing auth tests stay green |
 
 ## 3. Privacy (`NFR-PRIV`)
 

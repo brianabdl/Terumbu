@@ -1,10 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
-import {
-    index as confirmOptions,
-    store as confirmStore,
-} from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyConfirmationController';
 import InputError from '@/components/input-error';
-import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
 import { Spinner } from '@/components/ui/spinner';
 import { reefButton } from '@/lib/reef-button';
@@ -15,16 +10,6 @@ export default function ConfirmPassword() {
     return (
         <>
             <Head title="Konfirmasi kata sandi" />
-
-            <PasskeyVerify
-                routes={{
-                    options: confirmOptions(),
-                    submit: confirmStore(),
-                }}
-                label="Konfirmasi dengan passkey"
-                loadingLabel="Memeriksa…"
-                separator="Atau dengan kata sandi"
-            />
 
             <Form
                 {...store.form()}
