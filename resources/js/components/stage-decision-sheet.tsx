@@ -66,7 +66,7 @@ export default function StageDecisionSheet({
         >
             <SheetContent
                 side="bottom"
-                className="rounded-t-sheet border-line bg-white p-0 shadow-none"
+                className="rounded-t-sheet border-line bg-white p-0 shadow-none md:bottom-6 md:mx-auto md:w-full md:max-w-[480px] md:rounded-sheet md:border"
             >
                 <form
                     onSubmit={submit}

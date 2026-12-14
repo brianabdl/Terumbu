@@ -71,7 +71,8 @@ type Decision = { mode: 'approve' | 'revision'; stage: ProjectStage };
 /**
  * The client's project (TRK-007, DESIGN.md §7): the studio leads, then where
  * the project is in one line, the one thing to do, the title block, the
- * stages and the history. Designed at 360px first.
+ * stages and the history. Designed at 360px first; from 1024px the title
+ * block, chat and session move to a right rail beside the work.
  */
 export default function TrackerShow({
     studio,
@@ -136,8 +137,8 @@ export default function TrackerShow({
         <>
             <Head title={project.title} />
 
-            <main className="mx-auto grid max-w-[480px] gap-4 px-3 pt-3 sm:px-5 sm:pt-10">
-                <article className="rounded-sheet border border-line bg-white p-5 sm:p-8">
+            <main className="mx-auto grid max-w-[480px] gap-4 px-3 pt-3 sm:px-5 sm:pt-10 md:max-w-[640px] lg:max-w-[1100px] lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-6">
+                <article className="rounded-sheet border border-line bg-white p-5 sm:p-8 lg:col-start-2 lg:row-start-1 lg:p-6">
                     <header className="flex items-center gap-3 border-b border-line pb-5">
                         <StudioMark
                             name={studio.name}
@@ -223,242 +224,262 @@ export default function TrackerShow({
                     </dl>
                 </article>
 
-                <section
-                    aria-label="Yang perlu dilakukan"
-                    className={cn(
-                        'rounded-sheet border p-5 sm:p-8',
-                        nextAction
-                            ? 'border-waiting bg-white'
-                            : 'border-line bg-white',
-                    )}
-                >
-                    {nextAction?.type === 'design_review' ? (
-                        <div className="grid gap-4">
-                            <p className="flex items-center gap-2 text-small font-semibold text-waiting">
-                                <Hand aria-hidden="true" className="size-4" />
-                                Menunggu tinjauan Anda
-                            </p>
-                            {nextAction.posterUrl && (
-                                <img
-                                    src={nextAction.posterUrl}
-                                    alt=""
-                                    className="aspect-[4/3] w-full rounded-panel bg-paper object-cover"
+                <div className="grid gap-4 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:gap-6">
+                    <section
+                        aria-label="Yang perlu dilakukan"
+                        className={cn(
+                            'rounded-sheet border p-5 sm:p-8',
+                            nextAction
+                                ? 'border-waiting bg-white'
+                                : 'border-line bg-white',
+                        )}
+                    >
+                        {nextAction?.type === 'design_review' ? (
+                            <div className="grid gap-4">
+                                <p className="flex items-center gap-2 text-small font-semibold text-waiting">
+                                    <Hand
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    Menunggu tinjauan Anda
+                                </p>
+                                {nextAction.posterUrl && (
+                                    <img
+                                        src={nextAction.posterUrl}
+                                        alt=""
+                                        className="aspect-[4/3] w-full rounded-panel bg-paper object-cover"
+                                    />
+                                )}
+                                <h2 className="text-heading font-bold">
+                                    {nextAction.title}
+                                </h2>
+                                <p className="text-small font-semibold tabular-nums">
+                                    {nextAction.rounds}
+                                </p>
+                                <p className="text-ink-muted">
+                                    Putar desainnya, tandai bagian yang ingin
+                                    diubah, atau setujui jika sudah sesuai.
+                                </p>
+                                <Link
+                                    href={design({
+                                        code: project.code,
+                                        stage: nextAction.stageId,
+                                    })}
+                                    className={cn(reefButton(), 'w-full')}
+                                >
+                                    Tinjau desain
+                                </Link>
+                            </div>
+                        ) : nextAction?.type === 'instalment' ? (
+                            <div className="grid gap-3">
+                                <p className="flex items-center gap-2 text-small font-semibold text-waiting">
+                                    <Hand
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    {nextAction.status === 'overdue'
+                                        ? 'Pembayaran lewat jatuh tempo'
+                                        : 'Pembayaran jatuh tempo'}
+                                </p>
+                                <h2 className="text-heading font-bold">
+                                    {nextAction.title}
+                                </h2>
+                                <p className="tabular-nums">
+                                    <span className="font-semibold">
+                                        {nextAction.amount}
+                                    </span>
+                                    {nextAction.dueDate &&
+                                        `, jatuh tempo ${formatDate(nextAction.dueDate)}`}
+                                </p>
+                                <p className="text-small text-ink-muted">
+                                    Transfer langsung ke studio. Terumbu hanya
+                                    mencatat pembayaran. Hubungi studio jika ada
+                                    pertanyaan.
+                                </p>
+                            </div>
+                        ) : nextStage && nextStage.approvalStatement ? (
+                            <div className="grid gap-4">
+                                <p className="flex items-center gap-2 text-small font-semibold text-waiting">
+                                    <Hand
+                                        aria-hidden="true"
+                                        className="size-4"
+                                    />
+                                    Menunggu persetujuan Anda
+                                </p>
+                                <h2 className="text-heading font-bold">
+                                    {nextStage.name} siap disetujui
+                                </h2>
+                                <p className="text-ink-muted">
+                                    Periksa hasil tahap ini di bawah. Setujui
+                                    jika sudah sesuai, atau minta revisi dengan
+                                    catatan.
+                                </p>
+                                <DecisionButtons
+                                    stage={nextStage}
+                                    onDecide={decide}
                                 />
-                            )}
-                            <h2 className="text-heading font-bold">
-                                {nextAction.title}
-                            </h2>
-                            <p className="text-small font-semibold tabular-nums">
-                                {nextAction.rounds}
+                            </div>
+                        ) : (
+                            <p className="text-center text-ink-muted">
+                                Tidak ada yang perlu dilakukan sekarang.
                             </p>
-                            <p className="text-ink-muted">
-                                Putar desainnya, tandai bagian yang ingin
-                                diubah, atau setujui jika sudah sesuai.
-                            </p>
-                            <Link
-                                href={design({
-                                    code: project.code,
-                                    stage: nextAction.stageId,
-                                })}
-                                className={cn(reefButton(), 'w-full')}
+                        )}
+                    </section>
+
+                    <section
+                        aria-labelledby="stages-heading"
+                        className="rounded-sheet border border-line bg-white p-5 sm:p-8"
+                    >
+                        <h2
+                            id="stages-heading"
+                            className="mb-6 text-heading font-bold"
+                        >
+                            Tahap
+                        </h2>
+                        <StageTimeline
+                            stages={stages}
+                            actions={stageActions}
+                            showUpdates={(stage) =>
+                                stage.kind !== 'construction'
+                            }
+                        />
+                    </section>
+
+                    {payments.instalments.length > 0 && (
+                        <section
+                            aria-labelledby="payments-heading"
+                            className="rounded-sheet border border-line bg-white p-5 sm:p-8"
+                        >
+                            <h2
+                                id="payments-heading"
+                                className="mb-6 text-heading font-bold"
                             >
-                                Tinjau desain
-                            </Link>
-                        </div>
-                    ) : nextAction?.type === 'instalment' ? (
-                        <div className="grid gap-3">
-                            <p className="flex items-center gap-2 text-small font-semibold text-waiting">
-                                <Hand aria-hidden="true" className="size-4" />
-                                {nextAction.status === 'overdue'
-                                    ? 'Pembayaran lewat jatuh tempo'
-                                    : 'Pembayaran jatuh tempo'}
-                            </p>
-                            <h2 className="text-heading font-bold">
-                                {nextAction.title}
+                                Pembayaran
                             </h2>
-                            <p className="tabular-nums">
-                                <span className="font-semibold">
-                                    {nextAction.amount}
-                                </span>
-                                {nextAction.dueDate &&
-                                    `, jatuh tempo ${formatDate(nextAction.dueDate)}`}
-                            </p>
-                            <p className="text-small text-ink-muted">
-                                Transfer langsung ke studio. Terumbu hanya
-                                mencatat pembayaran. Hubungi studio jika ada
-                                pertanyaan.
-                            </p>
-                        </div>
-                    ) : nextStage && nextStage.approvalStatement ? (
-                        <div className="grid gap-4">
-                            <p className="flex items-center gap-2 text-small font-semibold text-waiting">
-                                <Hand aria-hidden="true" className="size-4" />
-                                Menunggu persetujuan Anda
-                            </p>
-                            <h2 className="text-heading font-bold">
-                                {nextStage.name} siap disetujui
-                            </h2>
-                            <p className="text-ink-muted">
-                                Periksa hasil tahap ini di bawah. Setujui jika
-                                sudah sesuai, atau minta revisi dengan catatan.
-                            </p>
-                            <DecisionButtons
-                                stage={nextStage}
-                                onDecide={decide}
+                            <InstalmentList
+                                instalments={payments.instalments}
                             />
-                        </div>
-                    ) : (
-                        <p className="text-center text-ink-muted">
-                            Tidak ada yang perlu dilakukan sekarang.
-                        </p>
-                    )}
-                </section>
-
-                <section
-                    aria-labelledby="stages-heading"
-                    className="rounded-sheet border border-line bg-white p-5 sm:p-8"
-                >
-                    <h2
-                        id="stages-heading"
-                        className="mb-6 text-heading font-bold"
-                    >
-                        Tahap
-                    </h2>
-                    <StageTimeline
-                        stages={stages}
-                        actions={stageActions}
-                        showUpdates={(stage) => stage.kind !== 'construction'}
-                    />
-                </section>
-
-                {payments.instalments.length > 0 && (
-                    <section
-                        aria-labelledby="payments-heading"
-                        className="rounded-sheet border border-line bg-white p-5 sm:p-8"
-                    >
-                        <h2
-                            id="payments-heading"
-                            className="mb-6 text-heading font-bold"
-                        >
-                            Pembayaran
-                        </h2>
-                        <InstalmentList instalments={payments.instalments} />
-                        <p className="mt-4 text-small text-ink-muted">
-                            Terumbu hanya mencatat pembayaran. Uang tidak
-                            diproses di aplikasi ini.
-                        </p>
-                    </section>
-                )}
-
-                {costs && (
-                    <section
-                        aria-labelledby="costs-heading"
-                        className="rounded-sheet border border-line bg-white p-5 sm:p-8"
-                    >
-                        <h2
-                            id="costs-heading"
-                            className="mb-6 text-heading font-bold"
-                        >
-                            Biaya
-                        </h2>
-                        <CostTable costs={costs} />
-                        {costs.showsActual && (
                             <p className="mt-4 text-small text-ink-muted">
-                                Realisasi biaya diperbarui oleh studio.
+                                Terumbu hanya mencatat pembayaran. Uang tidak
+                                diproses di aplikasi ini.
                             </p>
-                        )}
-                    </section>
-                )}
+                        </section>
+                    )}
 
-                {siteStages.length > 0 && (
+                    {costs && (
+                        <section
+                            aria-labelledby="costs-heading"
+                            className="rounded-sheet border border-line bg-white p-5 sm:p-8"
+                        >
+                            <h2
+                                id="costs-heading"
+                                className="mb-6 text-heading font-bold"
+                            >
+                                Biaya
+                            </h2>
+                            <CostTable costs={costs} />
+                            {costs.showsActual && (
+                                <p className="mt-4 text-small text-ink-muted">
+                                    Realisasi biaya diperbarui oleh studio.
+                                </p>
+                            )}
+                        </section>
+                    )}
+
+                    {siteStages.length > 0 && (
+                        <section
+                            aria-labelledby="site-heading"
+                            className="rounded-sheet border border-line bg-white p-5 sm:p-8"
+                        >
+                            <h2
+                                id="site-heading"
+                                className="mb-6 text-heading font-bold"
+                            >
+                                Kabar lapangan
+                            </h2>
+                            <div className="grid gap-8">
+                                {siteStages.map((stage) => (
+                                    <div key={stage.id} className="grid gap-3">
+                                        <h3 className="font-semibold">
+                                            {stage.name}
+                                        </h3>
+                                        <StageUpdates stage={stage} limit={3} />
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+
                     <section
-                        aria-labelledby="site-heading"
+                        aria-labelledby="history-heading"
                         className="rounded-sheet border border-line bg-white p-5 sm:p-8"
                     >
                         <h2
-                            id="site-heading"
+                            id="history-heading"
                             className="mb-6 text-heading font-bold"
                         >
-                            Kabar lapangan
+                            Riwayat
                         </h2>
-                        <div className="grid gap-8">
-                            {siteStages.map((stage) => (
-                                <div key={stage.id} className="grid gap-3">
-                                    <h3 className="font-semibold">
-                                        {stage.name}
-                                    </h3>
-                                    <StageUpdates stage={stage} limit={3} />
-                                </div>
-                            ))}
-                        </div>
+                        <ActivityTimeline
+                            history={history}
+                            categories={historyCategories}
+                            activeCategory={historyCategory}
+                        />
                     </section>
-                )}
+                </div>
 
-                <section
-                    aria-labelledby="history-heading"
-                    className="rounded-sheet border border-line bg-white p-5 sm:p-8"
-                >
-                    <h2
-                        id="history-heading"
-                        className="mb-6 text-heading font-bold"
-                    >
-                        Riwayat
-                    </h2>
-                    <ActivityTimeline
-                        history={history}
-                        categories={historyCategories}
-                        activeCategory={historyCategory}
-                    />
-                </section>
-
-                {studio.chatUrl && (
-                    <a
-                        href={studio.chatUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={cn(
-                            reefButton({ variant: 'outline' }),
-                            'w-full',
-                        )}
-                    >
-                        <MessageCircle aria-hidden="true" />
-                        Chat studio
-                    </a>
-                )}
-
-                {deviceProjects.length > 0 && (
-                    <section
-                        aria-labelledby="other-projects"
-                        className="px-2 pt-4"
-                    >
-                        <h2
-                            id="other-projects"
-                            className="text-subheading font-semibold"
+                <div className="grid gap-4 lg:col-start-2 lg:row-start-2">
+                    {studio.chatUrl && (
+                        <a
+                            href={studio.chatUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={cn(
+                                reefButton({ variant: 'outline' }),
+                                'w-full',
+                            )}
                         >
-                            Proyek lain di perangkat ini
-                        </h2>
-                        <DeviceProjectList projects={deviceProjects} />
-                    </section>
-                )}
+                            <MessageCircle aria-hidden="true" />
+                            Chat studio
+                        </a>
+                    )}
 
-                <section className="grid gap-3 px-2 pt-4">
-                    <p className="text-small text-ink-muted">
-                        Dibuka sebagai {client.name},{' '}
-                        <span className="tabular-nums">{client.whatsapp}</span>
-                    </p>
-                    <Link
-                        href={leave({ code: project.code })}
-                        method="post"
-                        as="button"
-                        className={cn(
-                            reefButton({ variant: 'outline' }),
-                            'w-full',
-                        )}
-                    >
-                        <LogOut aria-hidden="true" />
-                        Keluar dari perangkat ini
-                    </Link>
-                </section>
+                    {deviceProjects.length > 0 && (
+                        <section
+                            aria-labelledby="other-projects"
+                            className="px-2 pt-4"
+                        >
+                            <h2
+                                id="other-projects"
+                                className="text-subheading font-semibold"
+                            >
+                                Proyek lain di perangkat ini
+                            </h2>
+                            <DeviceProjectList projects={deviceProjects} />
+                        </section>
+                    )}
+
+                    <section className="grid gap-3 px-2 pt-4">
+                        <p className="text-small text-ink-muted">
+                            Dibuka sebagai {client.name},{' '}
+                            <span className="tabular-nums">
+                                {client.whatsapp}
+                            </span>
+                        </p>
+                        <Link
+                            href={leave({ code: project.code })}
+                            method="post"
+                            as="button"
+                            className={cn(
+                                reefButton({ variant: 'outline' }),
+                                'w-full',
+                            )}
+                        >
+                            <LogOut aria-hidden="true" />
+                            Keluar dari perangkat ini
+                        </Link>
+                    </section>
+                </div>
             </main>
 
             {decision && decision.stage.approvalStatement && (

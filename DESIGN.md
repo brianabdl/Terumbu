@@ -118,7 +118,12 @@ landing sections.
 
 ### Widths and breakpoints
 
-Tracker 480px max, designed at 360px first. Dashboard 1280px. Landing 1152px.
+Tracker designed at 360px first. The entry form stays 480px max; the project
+page is one 480px column on phones, 640px on tablets, and from 1024px a
+1100px two-column layout (work on the left, a 380px rail with the title
+block, chat and session on the right). Design review is 1100px. Sheets sit
+at the bottom on phones and float as a centered 480px panel from 768px.
+Dashboard 1280px. Landing 1152px.
 Breakpoints 640, 768, 1024, 1280.
 
 ## 6. The signature: reef progress

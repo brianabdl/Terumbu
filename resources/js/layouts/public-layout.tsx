@@ -9,14 +9,19 @@ import { privacy } from '@/routes';
  * in the footer, so the studio's identity leads (F09 §8).
  */
 export default function PublicLayout({ children }: { children: ReactNode }) {
-    // The footer lines up with the page column: the tracker is phone-wide.
+    // The footer lines up with the page column: the tracker entry stays
+    // phone-wide, the project and design review widen on larger screens.
     const component = usePage().component;
     const width =
         component === 'privacy' || component === 'error'
             ? 'max-w-2xl'
             : component.startsWith('studio-')
               ? 'max-w-5xl'
-              : 'max-w-[480px]';
+              : component === 'tracker/show'
+                ? 'max-w-[480px] md:max-w-[640px] lg:max-w-[1100px]'
+                : component === 'tracker/design'
+                  ? 'max-w-[1100px]'
+                  : 'max-w-[480px]';
 
     return (
         <div className="flex min-h-svh flex-col bg-paper text-body text-ink">
