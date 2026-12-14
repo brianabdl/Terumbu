@@ -6,11 +6,14 @@ use App\Actions\Activity\RecordActivity;
 use App\Actions\Projects\CompleteFinishedProject;
 use App\Enums\ActivityType;
 use App\Enums\DesignVersionStatus;
+use App\Enums\PinStatus;
 use App\Enums\StageKind;
 use App\Enums\StageStatus;
 use App\Models\Approval;
 use App\Models\Client;
+use App\Models\DesignVersion;
 use App\Models\Project;
+use App\Models\RevisionPin;
 use App\Models\Stage;
 use App\Models\User;
 use Closure;
@@ -143,6 +146,7 @@ class ChangeStageStatus
 
                 $this->expectStatement($locked, $locked->status, $seenStatement);
                 $version->update(['status' => DesignVersionStatus::Approved]);
+                $this->withdrawOpenPins($project, $version, $client);
             } else {
                 $this->expectStatement($locked, StageStatus::AwaitingApproval, $seenStatement);
             }
@@ -189,6 +193,23 @@ class ChangeStageStatus
 
             $this->record($project, ActivityType::StageRevisionRequested, $locked, $client, ['note' => $note]);
         });
+    }
+
+    /**
+     * Approving a version anyway withdraws the client's pins still open on
+     * it, after the client confirmed the list (DRV-024).
+     */
+    private function withdrawOpenPins(Project $project, DesignVersion $version, Client $client): void
+    {
+        RevisionPin::query()
+            ->where('design_version_id', $version->id)
+            ->where('is_internal', false)
+            ->whereIn('status', [PinStatus::Open, PinStatus::InProgress])
+            ->get()
+            ->each(function (RevisionPin $pin) use ($project, $client) {
+                $pin->update(['status' => PinStatus::Withdrawn]);
+                $this->recordActivity->handle($project, ActivityType::PinWithdrawn, ['number' => $pin->number], $pin, $client);
+            });
     }
 
     /**

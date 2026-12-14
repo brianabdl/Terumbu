@@ -33,6 +33,11 @@ enum ActivityType: string
     case VersionDraftUploaded = 'version.draft_uploaded';
     case VersionPublished = 'version.published';
     case WhatsappShareOpened = 'whatsapp.share_opened';
+    case PinCreated = 'pin.created';
+    case PinStatusChanged = 'pin.status_changed';
+    case PinReopened = 'pin.reopened';
+    case PinWithdrawn = 'pin.withdrawn';
+    case PinMessagePosted = 'pin.message_posted';
 
     public function category(): ActivityCategory
     {
@@ -55,7 +60,12 @@ enum ActivityType: string
             self::StageUpdatePosted,
             self::StagePlanChanged => ActivityCategory::Stage,
             self::VersionDraftUploaded,
-            self::VersionPublished => ActivityCategory::Design,
+            self::VersionPublished,
+            self::PinCreated,
+            self::PinStatusChanged,
+            self::PinReopened,
+            self::PinWithdrawn,
+            self::PinMessagePosted => ActivityCategory::Design,
         };
     }
 
@@ -65,7 +75,8 @@ enum ActivityType: string
             self::ProjectCodeRotated,
             self::TrackerOpened,
             self::WhatsappShareOpened,
-            self::VersionDraftUploaded => false,
+            self::VersionDraftUploaded,
+            self::PinMessagePosted => false,
             default => true,
         };
     }
@@ -103,6 +114,13 @@ enum ActivityType: string
             self::TrackerOpened => "{$actorName} membuka halaman proyek",
             self::VersionDraftUploaded => "{$actorName} mengunggah draf desain untuk tahap {$data['stage']}",
             self::VersionPublished => "{$actorName} mengirim {$data['stage']} versi {$data['number']} untuk ditinjau".self::note($data),
+            self::PinCreated => empty($data['general'])
+                ? "{$actorName} menandai revisi #{$data['number']} di {$data['stage']} versi {$data['version']}".self::note($data)
+                : "{$actorName} menulis catatan umum #{$data['number']} untuk {$data['stage']} versi {$data['version']}".self::note($data),
+            self::PinStatusChanged => "{$actorName} mengubah revisi #{$data['number']} menjadi ".strtolower((string) $data['to']).self::reason($data),
+            self::PinReopened => "{$actorName} membuka lagi revisi #{$data['number']}".self::note($data),
+            self::PinWithdrawn => "{$actorName} menarik revisi #{$data['number']}",
+            self::PinMessagePosted => "{$actorName} membalas revisi #{$data['number']}",
             self::WhatsappShareOpened => "{$actorName} membuka pesan WhatsApp ".(ShareTemplate::tryFrom((string) ($data['template'] ?? ''))?->label() ?? 'untuk klien'),
         };
     }

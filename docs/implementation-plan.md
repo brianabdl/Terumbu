@@ -502,21 +502,23 @@ presets and a restorable camera.
 
 Covers DRV-011–022, DRV-024, DRV-026, DRV-027 (Should), D-005, D-015.
 
-- [ ] `revision_pins` and `pin_messages` tables; per-stage numbering; status
+- [x] `revision_pins` and `pin_messages` tables; per-stage numbering; status
       enum per 02 §3.4; camera view and position stored.
-- [ ] Client pin mode (*Tandai revisi*) with bottom sheet, note, optional
-      reference photo; general notes (*Catatan umum*); keep typed text on a
-      failed save.
-- [ ] Only on the in-review version of an active project; first client pin
+- [x] Client pin mode (*Tandai revisi*) with bottom sheet, note, optional
+      reference photo; general notes (*Catatan umum*); the typed text stays
+      in the sheet if saving fails.
+- [x] Only on the in-review version of an active project; first client pin
       moves the stage back to in progress (`stage.revision_requested`).
-- [ ] Studio side: model left, pin list and thread right (tabs on phones),
-      status changes with decline reason, filters with counts, internal pins
-      (Should).
-- [ ] Client reopen and withdraw (Should); approve anyway withdraws open
-      pins after confirmation.
-- [ ] Tests: AC-F04-01 (server part), AC-F04-03 to AC-F04-06, the rest of
-      AC-F04-02; keyboard walkthrough for AC-F04-07 recorded as a manual
-      check.
+- [x] Studio side: viewer and pin list with thread on the design page
+      (stacked on phones), status changes with decline reason, filters by
+      status and version with counts, internal pins (Should).
+- [x] Client reopen and withdraw (Should); approve anyway withdraws open
+      pins after the confirmation lists them; publishing links done pins as
+      *dijawab di versi N* and locks them.
+- [x] Tests: AC-F04-01 (server part), AC-F04-02 pins part, AC-F04-03 to
+      AC-F04-06. AC-F04-07 (keyboard walkthrough) is a manual check still
+      to be recorded; the review is keyboard-reachable by design (list,
+      presets, general note and approve are all buttons).
 
 **Done when:** J3 steps 1–4 and 6 work (rounds come in S15).
 

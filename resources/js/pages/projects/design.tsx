@@ -1,11 +1,18 @@
-import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { Box, Images, Upload } from 'lucide-react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Box, Images, Lock, Upload } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import ConfirmDialog from '@/components/confirm-dialog';
 import DesignViewer from '@/components/design-viewer';
+import type {
+    DesignViewerHandle,
+    PickedPoint,
+} from '@/components/design-viewer';
 import InputError from '@/components/input-error';
 import PageHeader from '@/components/page-header';
+import PinComposer from '@/components/pin-composer';
+import PinPanel, { pinMarkers } from '@/components/pin-panel';
+import ReasonDialog from '@/components/reason-dialog';
 import ShareButton from '@/components/share-dialog';
 import StatusBadge from '@/components/status-badge';
 import { Spinner } from '@/components/ui/spinner';
@@ -15,8 +22,13 @@ import { reefButton } from '@/lib/reef-button';
 import { reefInput } from '@/lib/reef-input';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/projects';
+import {
+    messages as pinMessages,
+    status as pinStatus,
+    store as pinStore,
+} from '@/routes/stages/pins';
 import { destroy, publish, store } from '@/routes/stages/versions';
-import type { DesignVersionView, ShareMessage } from '@/types';
+import type { DesignVersionView, PinItem, ShareMessage } from '@/types';
 
 type Props = {
     project: { id: number; code: string; title: string; status: string };
@@ -33,6 +45,8 @@ type Props = {
     canWork: boolean;
     maxImages: number;
     share: { number: string; message: ShareMessage } | null;
+    pins: PinItem[];
+    canPin: boolean;
 };
 
 /**
@@ -49,6 +63,8 @@ export default function ProjectDesign({
     canWork,
     maxImages,
     share,
+    pins,
+    canPin,
 }: Props) {
     const { currentTeam } = usePage().props;
     const route = {
@@ -58,8 +74,33 @@ export default function ProjectDesign({
     };
     const [currentId, setCurrentId] = useState(selectedId);
     const [deleting, setDeleting] = useState(false);
+    const viewerRef = useRef<DesignViewerHandle>(null);
+    const [selectedPin, setSelectedPin] = useState<number | null>(null);
+    const [pickMode, setPickMode] = useState(false);
+    const [draft, setDraft] = useState<PickedPoint | null>(null);
+    const [declining, setDeclining] = useState<PinItem | null>(null);
+    const [filter, setFilter] = useState<{ status: string; version: string }>({
+        status: 'all',
+        version: 'all',
+    });
     const version =
         versions.find((item) => item.id === currentId) ?? versions[0];
+    const selectPin = (pin: PinItem) => {
+        const opening = pin.id !== selectedPin;
+        setSelectedPin(opening ? pin.id : null);
+
+        if (opening && pin.versionId !== version?.id) {
+            setCurrentId(pin.versionId);
+        } else if (opening && pin.camera) {
+            viewerRef.current?.showView(pin.camera);
+        }
+    };
+    const visiblePins = pins.filter(
+        (pin) =>
+            (filter.status === 'all' || pin.status === filter.status) &&
+            (filter.version === 'all' ||
+                String(pin.versionId) === filter.version),
+    );
     const previous = version?.number
         ? versions.find((item) => item.number === (version.number ?? 0) - 1)
         : undefined;
@@ -110,7 +151,51 @@ export default function ProjectDesign({
                                 selectedId={version.id}
                                 onSelect={setCurrentId}
                             />
-                            <DesignViewer key={version.id} version={version} />
+                            <DesignViewer
+                                key={version.id}
+                                ref={viewerRef}
+                                version={version}
+                                markers={pinMarkers(
+                                    pins,
+                                    version.id,
+                                    selectedPin,
+                                )}
+                                pickMode={pickMode}
+                                onPick={(picked) => {
+                                    setPickMode(false);
+                                    setDraft(picked);
+                                }}
+                                onMarkerSelect={(id) => {
+                                    const pin = pins.find(
+                                        (item) => item.id === id,
+                                    );
+
+                                    if (pin) {
+                                        selectPin(pin);
+                                    }
+                                }}
+                            />
+                            {canWork &&
+                                canPin &&
+                                version.status === 'in_review' && (
+                                    <button
+                                        type="button"
+                                        aria-pressed={pickMode}
+                                        onClick={() => setPickMode(!pickMode)}
+                                        className={cn(
+                                            reefButton({
+                                                variant: 'outline',
+                                                size: 'sm',
+                                            }),
+                                            'w-fit',
+                                        )}
+                                    >
+                                        <Lock aria-hidden="true" />
+                                        {pickMode
+                                            ? 'Batal menandai'
+                                            : 'Tambah catatan internal'}
+                                    </button>
+                                )}
                             <div className="flex flex-wrap items-center gap-3">
                                 <h2 className="text-heading font-bold">
                                     {version.label}
@@ -148,6 +233,98 @@ export default function ProjectDesign({
                 </section>
 
                 <aside className="grid content-start gap-6">
+                    <section
+                        aria-labelledby="pins-heading"
+                        className="grid gap-4"
+                    >
+                        <h2
+                            id="pins-heading"
+                            className="text-heading font-bold"
+                        >
+                            Revisi ({pins.length})
+                        </h2>
+                        <PinFilters
+                            pins={pins}
+                            versions={versions}
+                            filter={filter}
+                            onChange={setFilter}
+                        />
+                        <PinPanel
+                            pins={visiblePins}
+                            selectedId={selectedPin}
+                            onSelect={selectPin}
+                            empty="Belum ada revisi. Klien menandai bagian desain yang ingin diubah setelah versi dikirim."
+                            messageAction={(pin) =>
+                                pinMessages({ ...route, revisionPin: pin.id })
+                            }
+                            actions={(pin) =>
+                                canWork &&
+                                pin.answeredIn === null &&
+                                (pin.status === 'open' ||
+                                    pin.status === 'in_progress') ? (
+                                    <div className="flex flex-wrap gap-2">
+                                        {pin.status === 'open' && (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    router.visit(
+                                                        pinStatus({
+                                                            ...route,
+                                                            revisionPin: pin.id,
+                                                        }),
+                                                        {
+                                                            data: {
+                                                                status: 'in_progress',
+                                                            },
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
+                                                className={reefButton({
+                                                    variant: 'outline',
+                                                    size: 'sm',
+                                                })}
+                                            >
+                                                Kerjakan
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                router.visit(
+                                                    pinStatus({
+                                                        ...route,
+                                                        revisionPin: pin.id,
+                                                    }),
+                                                    {
+                                                        data: {
+                                                            status: 'done',
+                                                        },
+                                                        preserveScroll: true,
+                                                    },
+                                                )
+                                            }
+                                            className={reefButton({
+                                                size: 'sm',
+                                            })}
+                                        >
+                                            Tandai selesai
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setDeclining(pin)}
+                                            className={reefButton({
+                                                variant: 'outline',
+                                                size: 'sm',
+                                            })}
+                                        >
+                                            Tolak
+                                        </button>
+                                    </div>
+                                ) : null
+                            }
+                        />
+                    </section>
                     {canWork && version?.status === 'draft' && (
                         <PublishCard
                             version={version}
@@ -170,6 +347,30 @@ export default function ProjectDesign({
                         )}
                 </aside>
             </div>
+
+            {draft && version && (
+                <PinComposer
+                    title="Catatan internal"
+                    description="Hanya terlihat oleh tim studio, tidak pernah oleh klien, dan tidak dihitung sebagai revisi."
+                    action={pinStore({ ...route, designVersion: version.id })}
+                    point={draft.point}
+                    camera={draft.view}
+                    submitLabel="Simpan catatan"
+                    onClose={() => setDraft(null)}
+                />
+            )}
+
+            {declining && (
+                <ReasonDialog
+                    open
+                    onOpenChange={(open) => !open && setDeclining(null)}
+                    title={`Tolak revisi #${declining.number}?`}
+                    description="Klien membaca alasannya di pin ini dan bisa membukanya lagi sebelum versi berikutnya."
+                    confirmLabel="Tolak revisi"
+                    action={pinStatus({ ...route, revisionPin: declining.id })}
+                    initial={{ status: 'declined' }}
+                />
+            )}
 
             {version && (
                 <ConfirmDialog
@@ -450,5 +651,95 @@ function UploadCard({
                 Unggah draf
             </button>
         </form>
+    );
+}
+
+const STATUS_FILTERS = [
+    ['all', 'Semua'],
+    ['open', 'Baru'],
+    ['in_progress', 'Dikerjakan'],
+    ['done', 'Selesai'],
+    ['declined', 'Ditolak'],
+    ['withdrawn', 'Ditarik'],
+] as const;
+
+/** Filters by status and version, each with its count (DRV-026). */
+function PinFilters({
+    pins,
+    versions,
+    filter,
+    onChange,
+}: {
+    pins: PinItem[];
+    versions: DesignVersionView[];
+    filter: { status: string; version: string };
+    onChange: (filter: { status: string; version: string }) => void;
+}) {
+    if (pins.length === 0) {
+        return null;
+    }
+
+    const published = versions.filter((version) => version.number !== null);
+
+    return (
+        <div className="grid gap-2">
+            <div
+                role="group"
+                aria-label="Saring status revisi"
+                className="flex flex-wrap gap-2"
+            >
+                {STATUS_FILTERS.map(([value, label]) => {
+                    const count =
+                        value === 'all'
+                            ? pins.length
+                            : pins.filter((pin) => pin.status === value).length;
+                    const active = filter.status === value;
+
+                    return (
+                        <button
+                            key={value}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() =>
+                                onChange({ ...filter, status: value })
+                            }
+                            className={cn(
+                                'min-h-11 rounded-full border px-3 text-small font-semibold tabular-nums',
+                                active
+                                    ? 'border-ink bg-ink text-white'
+                                    : 'border-line-strong bg-white',
+                            )}
+                        >
+                            {label} {count}
+                        </button>
+                    );
+                })}
+            </div>
+            {published.length > 1 && (
+                <label className="flex items-center gap-2 text-small font-semibold">
+                    Versi
+                    <select
+                        value={filter.version}
+                        onChange={(event) =>
+                            onChange({ ...filter, version: event.target.value })
+                        }
+                        className={cn(reefInput, 'h-11 w-auto')}
+                    >
+                        <option value="all">Semua versi ({pins.length})</option>
+                        {published.map((version) => (
+                            <option key={version.id} value={String(version.id)}>
+                                {version.label} (
+                                {
+                                    pins.filter(
+                                        (pin) => pin.versionId === version.id,
+                                    ).length
+                                }
+                                )
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            )}
+        </div>
     );
 }

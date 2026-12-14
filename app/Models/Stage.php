@@ -110,6 +110,16 @@ class Stage extends Model
     }
 
     /**
+     * Revision pins on any version of this stage, numbered per stage.
+     *
+     * @return HasMany<RevisionPin, $this>
+     */
+    public function revisionPins(): HasMany
+    {
+        return $this->hasMany(RevisionPin::class)->orderBy('number');
+    }
+
+    /**
      * The one version the client is reviewing, if any (02 §3.3).
      *
      * @return HasOne<DesignVersion, $this>

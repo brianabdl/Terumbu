@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DesignVersionController;
+use App\Http\Controllers\PinController;
 use App\Http\Controllers\PrivateFileController;
 use App\Http\Controllers\ProjectChangeController;
 use App\Http\Controllers\ProjectController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\StageTemplateController;
 use App\Http\Controllers\Teams\TeamInvitationController;
 use App\Http\Controllers\TrackerController;
 use App\Http\Controllers\TrackerDesignController;
+use App\Http\Controllers\TrackerPinController;
 use App\Http\Controllers\TrackerStageController;
 use App\Http\Middleware\EnsureTeamMembership;
 use App\Http\Middleware\EnsureTrackerSession;
@@ -31,6 +33,13 @@ Route::controller(TrackerController::class)->group(function () {
 
 Route::get('lacak/{code}/desain/{stage}', [TrackerDesignController::class, 'show'])
     ->middleware(EnsureTrackerSession::class)->whereNumber('stage')->name('tracker.design');
+
+Route::middleware(EnsureTrackerSession::class)->controller(TrackerPinController::class)->group(function () {
+    Route::post('lacak/{code}/desain/{stage}/revisi', 'store')->whereNumber('stage')->name('tracker.pins.store');
+    Route::post('lacak/{code}/revisi/{pin}/pesan', 'message')->whereNumber('pin')->name('tracker.pins.messages');
+    Route::post('lacak/{code}/revisi/{pin}/buka', 'reopen')->whereNumber('pin')->name('tracker.pins.reopen');
+    Route::post('lacak/{code}/revisi/{pin}/tarik', 'withdraw')->whereNumber('pin')->name('tracker.pins.withdraw');
+});
 
 Route::middleware(EnsureTrackerSession::class)->controller(TrackerStageController::class)->group(function () {
     Route::post('lacak/{code}/tahap/{stage}/setujui', 'approve')->whereNumber('stage')->name('tracker.stages.approve');
@@ -79,6 +88,12 @@ Route::prefix('{current_team}')
                 Route::post('projects/{project}/stages/{stage}/versions', 'store')->name('stages.versions.store');
                 Route::post('projects/{project}/stages/{stage}/versions/{designVersion}/publish', 'publish')->name('stages.versions.publish');
                 Route::delete('projects/{project}/stages/{stage}/versions/{designVersion}', 'destroy')->name('stages.versions.destroy');
+            });
+
+            Route::controller(PinController::class)->group(function () {
+                Route::post('projects/{project}/stages/{stage}/versions/{designVersion}/pins', 'store')->name('stages.pins.store');
+                Route::patch('projects/{project}/stages/{stage}/pins/{revisionPin}', 'status')->name('stages.pins.status');
+                Route::post('projects/{project}/stages/{stage}/pins/{revisionPin}/messages', 'message')->name('stages.pins.messages');
             });
         });
 

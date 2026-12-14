@@ -20,6 +20,8 @@ class RecordActivity
     /**
      * @param  array<string, mixed>  $data  What the sentence needs, captured now.
      * @param  User|Client|null  $actor  Null when the system acts (ACT-008).
+     * @param  bool|null  $clientVisible  Overrides the type's visibility for events that depend on their
+     *                                    subject, such as internal pins (DRV-013).
      */
     public function handle(
         Project $project,
@@ -27,12 +29,13 @@ class RecordActivity
         array $data = [],
         ?Model $subject = null,
         User|Client|null $actor = null,
+        ?bool $clientVisible = null,
     ): ActivityEvent {
         return ActivityEvent::create([
             'project_id' => $project->id,
             'type' => $type,
             'category' => $type->category(),
-            'client_visible' => $type->isClientVisible(),
+            'client_visible' => $clientVisible ?? $type->isClientVisible(),
             'actor_type' => $this->actorType($actor),
             'actor_id' => $actor?->id,
             'actor_name' => $this->actorName($project, $actor),

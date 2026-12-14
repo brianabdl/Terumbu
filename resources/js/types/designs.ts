@@ -49,3 +49,43 @@ export type ViewerMarker = {
     label: string;
     selected?: boolean;
 };
+
+export type PinStatusValue =
+    | 'open'
+    | 'in_progress'
+    | 'done'
+    | 'declined'
+    | 'withdrawn';
+
+export type PinMessageItem = {
+    id: number;
+    authorType: 'client' | 'member' | 'system';
+    authorName: string;
+    body: string;
+    imageUrl: string | null;
+    createdAt: string;
+};
+
+export type PinItem = {
+    id: number;
+    number: number;
+    versionId: number;
+    versionNumber: number | null;
+    authorType: 'client' | 'member' | 'system';
+    authorName: string;
+    isInternal: boolean;
+    point: DesignPoint | null;
+    camera: CameraView | null;
+    note: string;
+    referencePhotoUrl: string | null;
+    status: PinStatusValue;
+    statusLabel: string;
+    declineReason: string | null;
+    answeredIn: number | null;
+    isAdditionalWork: boolean;
+    additionalWorkOutcome: string | null;
+    createdAt: string;
+    messages: PinMessageItem[];
+    /** Tracker only: the client placed this pin themselves. */
+    isOwn?: boolean;
+};

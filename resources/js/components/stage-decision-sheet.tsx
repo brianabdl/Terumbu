@@ -23,6 +23,8 @@ type StageDecisionSheetProps = {
     /** The exact words the client agrees to, sent back to catch a stale page. */
     statement: string;
     action: UrlMethodPair;
+    /** Requests still open, withdrawn if the client approves anyway (DRV-024). */
+    openPins?: string[];
     onClose: () => void;
 };
 
@@ -36,6 +38,7 @@ export default function StageDecisionSheet({
     stageName,
     statement,
     action,
+    openPins = [],
     onClose,
 }: StageDecisionSheetProps) {
     const form = useForm({ statement, note: '' });
@@ -81,6 +84,24 @@ export default function StageDecisionSheet({
                                 : 'Studio membaca catatan ini dan memperbaiki tahapnya sebelum meminta persetujuan lagi.'}
                         </SheetDescription>
                     </div>
+
+                    {approving && openPins.length > 0 && (
+                        <div
+                            role="alert"
+                            className="grid gap-2 rounded-panel bg-waiting-soft px-4 py-3 text-waiting"
+                        >
+                            <p className="font-semibold">
+                                Masih ada {openPins.length} revisi yang belum
+                                selesai. Jika Anda menyetujui sekarang, revisi
+                                ini ditarik:
+                            </p>
+                            <ul className="list-disc pl-5">
+                                {openPins.map((pin) => (
+                                    <li key={pin}>{pin}</li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
 
                     {approving ? (
                         <blockquote className="rounded-panel border border-line bg-paper px-4 py-4 text-subheading font-semibold">

@@ -6,6 +6,7 @@ use App\Actions\Activity\RecordActivity;
 use App\Actions\Stages\ChangeStageStatus;
 use App\Enums\ActivityType;
 use App\Enums\DesignVersionStatus;
+use App\Enums\PinStatus;
 use App\Enums\StageStatus;
 use App\Models\DesignVersion;
 use App\Models\Project;
@@ -68,6 +69,14 @@ class PublishDesignVersion
                 'change_note' => $note === '' ? null : $note,
                 'published_at' => now(),
             ]);
+
+            // Done pins from earlier versions are answered by this one and
+            // lock (DRV-023, D-005).
+            $stage->revisionPins()
+                ->where('status', PinStatus::Done)
+                ->whereNull('answered_in_version_id')
+                ->where('design_version_id', '!=', $locked->id)
+                ->update(['answered_in_version_id' => $locked->id]);
 
             $stage->update(['status' => StageStatus::AwaitingApproval]);
 

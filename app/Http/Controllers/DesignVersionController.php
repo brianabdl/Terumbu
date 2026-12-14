@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Actions\Designs\PublishDesignVersion;
 use App\Actions\Designs\UploadDesignVersion;
 use App\Enums\DesignVersionStatus;
+use App\Enums\ProjectStatus;
 use App\Enums\ShareTemplate;
 use App\Enums\StageKind;
 use App\Http\Requests\Designs\PublishDesignVersionRequest;
 use App\Http\Requests\Designs\StoreDesignVersionRequest;
 use App\Models\DesignVersion;
 use App\Models\Project;
+use App\Models\RevisionPin;
 use App\Models\Stage;
 use App\Models\Team;
 use App\Support\PrivateFiles;
@@ -53,6 +55,9 @@ class DesignVersionController extends Controller
             ],
             'versions' => $versions->map(fn (DesignVersion $version) => $version->toViewer())->values(),
             'selectedId' => $request->integer('versi') ?: ($inReview ?? $versions->first())?->getKey(),
+            'pins' => $stage->revisionPins()->with(['designVersion', 'answeredIn', 'messages'])->get()
+                ->map(fn (RevisionPin $pin) => $pin->toListItem())->values(),
+            'canPin' => $inReview !== null && $project->status === ProjectStatus::Active,
             'hasPublished' => $versions->contains(fn (DesignVersion $version) => $version->number !== null),
             'canWork' => $request->user()->can('workOnStages', $project),
             'maxImages' => DesignVersion::MAX_IMAGES,
