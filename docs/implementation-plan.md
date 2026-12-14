@@ -67,7 +67,7 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | S20 | Studio dashboard | M5 | S15, S17, S18 | Done | 2026-12-14 | 2026-12-14 | Claude | b7fa3cf |
 | S21 | Verified track record (Should) | M5 | S08, S15 | Done | 2026-12-14 | 2026-12-14 | Claude | d8af726 |
 | S22 | Public pages | M5 | S09 | Done | 2026-12-14 | 2026-12-14 | Claude | c27ff25; AC-F14-01 manual |
-| S23 | Demo content and judge access | M5 | S20, S22 | Done | 2026-12-14 | 2026-12-14 | Claude | 075d2ef; demo house v2 needs Blender + review |
+| S23 | Demo content and judge access | M5 | S20, S22 | Done | 2026-12-14 | 2026-12-14 | Claude | 075d2ef |
 | S24 | Hardening, Shoulds and submission | M6 | S23 | In progress | 2026-12-14 | | Claude | adf7976; deploy, audit, walkthrough, video open |
 
 ## 3. Conventions for every step
@@ -716,9 +716,11 @@ Covers DEM-001–010, D-022, NFR-OPS-005.
       with three completed projects. Fictional data only, numbers
       `+62 812-0000-00xx`. Dates are counted from today so late and overdue
       stay true.
-- [ ] Demo house v2 made with Claude through the Blender MCP from
-      `demo-house.blend`, reviewed by the developer before export to
-      `public/models`. Until then both versions use `house-cempaka.glb`.
+- [x] Demo house v1 and v2 made with Claude through the Blender MCP in
+      `demo-house.blend` (scenes *Terumbu house v1* and *v2*), reviewed by
+      the developer before export. v1 (`house-cempaka-v1.glb`, 40° roof) and
+      v2 (`house-cempaka.glb`, 25° roof) back *Rumah tinggal Cempaka*; pins
+      sit on the mesh, found by ray casts in Blender.
 - [x] Reset command (`php artisan demo:reset`) that re-seeds only demo
       studios and refuses outside demo mode.
 - [x] Demo accounts cannot change password or email, delete themselves or
