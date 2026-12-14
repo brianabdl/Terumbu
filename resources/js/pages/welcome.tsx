@@ -19,6 +19,7 @@ import {
 } from 'motion/react';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import DemoPanel from '@/components/demo-panel';
 import HeroTrackerCard from '@/components/landing/hero-tracker-card';
 import {
     CountUp,
@@ -44,7 +45,8 @@ import ReefMeter from '@/components/reef-meter';
 import StatusBadge from '@/components/status-badge';
 import { reefButton } from '@/lib/reef-button';
 import { cn } from '@/lib/utils';
-import { dashboard, login, register } from '@/routes';
+import { dashboard, login, privacy, register } from '@/routes';
+import { entry as trackerEntry } from '@/routes/tracker';
 
 const evidence = [
     {
@@ -205,6 +207,12 @@ export default function Welcome() {
                                     </Link>
                                 ) : (
                                     <>
+                                        <NavAnchor
+                                            href={trackerEntry().url}
+                                            asLink
+                                        >
+                                            Lacak proyek
+                                        </NavAnchor>
                                         <NavAnchor href={login().url} asLink>
                                             Masuk
                                         </NavAnchor>
@@ -540,6 +548,8 @@ export default function Welcome() {
                         </ScrollGridBand>
                     </main>
 
+                    <DemoPanel className="mx-5 mb-10 max-w-landing sm:mx-8 xl:mx-auto" />
+
                     <footer className="mx-auto flex max-w-landing flex-col gap-4 px-5 py-10 text-small sm:flex-row sm:items-center sm:justify-between sm:px-8">
                         <div className="flex items-center gap-2">
                             <img
@@ -551,10 +561,27 @@ export default function Welcome() {
                                 terumbu
                             </span>
                         </div>
-                        <p className="text-ink-muted">
-                            Semua studio, klien, dan proyek di halaman ini
-                            fiktif.
-                        </p>
+                        <div className="grid gap-2 text-ink-muted sm:justify-items-end sm:text-right">
+                            <p>
+                                Karya peserta Techcomfest 2027 kategori Web
+                                Application. Semua studio, klien, dan proyek di
+                                halaman ini dan di demo fiktif.
+                            </p>
+                            <p className="flex flex-wrap gap-x-4 gap-y-1 sm:justify-end">
+                                <Link
+                                    href={trackerEntry()}
+                                    className="font-semibold text-ink underline decoration-line-strong underline-offset-4"
+                                >
+                                    Lacak proyek
+                                </Link>
+                                <Link
+                                    href={privacy()}
+                                    className="font-semibold text-ink underline decoration-line-strong underline-offset-4"
+                                >
+                                    Kebijakan privasi
+                                </Link>
+                            </p>
+                        </div>
                     </footer>
                 </div>
             </LandingMotion>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\DemoAccess;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -47,6 +48,8 @@ class HandleInertiaRequests extends Middleware
                 ? $user->toUserTeam($user->currentTeam)
                 : null,
             'teams' => fn () => $user?->toUserTeams(includeCurrent: true) ?? [],
+            // The Coba demo panel, on the landing and login pages in demo mode only (PUB-006).
+            'demo' => fn () => $request->routeIs('home', 'login') ? DemoAccess::panel() : null,
         ];
     }
 }

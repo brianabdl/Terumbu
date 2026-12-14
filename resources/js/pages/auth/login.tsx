@@ -11,6 +11,7 @@ import { reefButton } from '@/lib/reef-button';
 import { reefInput } from '@/lib/reef-input';
 import { cn } from '@/lib/utils';
 import { register } from '@/routes';
+import DemoPanel from '@/components/demo-panel';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 import type { TeamInvitationContext } from '@/types';
@@ -156,6 +157,8 @@ export default function Login({
                 Klien tidak perlu masuk. Proyek dibuka lewat tautan yang dikirim
                 studio di WhatsApp.
             </p>
+
+            <DemoPanel className="mt-8" />
         </>
     );
 }

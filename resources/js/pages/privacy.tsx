@@ -47,15 +47,27 @@ const sections: { title: string; body: ReactNode }[] = [
         body: 'Data proyek disimpan selama akun studio aktif, karena riwayat, persetujuan dan pembayaran adalah catatan yang perlu dipegang studio dan klien. Akses klien di sebuah perangkat berakhir setelah 30 hari, saat klien keluar dari perangkat itu, atau saat studio mengganti kode proyek.',
     },
     {
+        title: 'Cookie',
+        body: 'Terumbu memakai cookie yang diperlukan saja: sesi masuk anggota studio, perlindungan formulir, dan satu cookie terenkripsi di perangkat klien yang menyimpan akses ke proyeknya. Tidak ada cookie iklan atau pelacak.',
+    },
+    {
+        title: 'Keamanan',
+        body: 'Akses dibatasi per studio dan per proyek. Kode proyek dan nomor WhatsApp dibatasi jumlah percobaannya, sesi klien disimpan dalam bentuk acak, dan studio bisa mengganti kode proyek kapan saja untuk menutup semua akses klien lama.',
+    },
+    {
         title: 'Meminta data diubah atau dihapus',
-        body: 'Klien dapat meminta studio yang mendaftarkan datanya untuk memperbaiki atau menghapus data tersebut. Studio dapat menghapus akunnya sendiri dari pengaturan akun.',
+        body: 'Klien dapat meminta studio yang mendaftarkan datanya untuk memperbaiki atau menghapus data tersebut. Studio dapat menghapus akunnya sendiri dari pengaturan akun. Catatan persetujuan dan pembayaran disimpan selama proyeknya ada, karena menjadi bukti bagi kedua pihak.',
+    },
+    {
+        title: 'Pengelola',
+        body: 'Terumbu dibuat dan dikelola oleh tim pengembangnya sebagai karya Techcomfest 2027. Semua studio dan proyek di mode demo fiktif.',
     },
 ];
 
 /**
  * The privacy notice (PUB-005, NFR-PRIV-001): what is collected, why, who
- * sees it, how long it is kept and how to ask for changes. First version;
- * S22 completes it.
+ * sees it, how long it is kept, cookies, security and how to ask for
+ * changes.
  */
 export default function Privacy() {
     return (

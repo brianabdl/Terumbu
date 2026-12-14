@@ -87,6 +87,18 @@ function toVectorString({ x, y, z }: Vector): string {
     return `${x}m ${y}m ${z}m`;
 }
 
+function supportsWebGl(): boolean {
+    try {
+        const canvas = document.createElement('canvas');
+
+        return Boolean(
+            canvas.getContext('webgl2') ?? canvas.getContext('webgl'),
+        );
+    } catch {
+        return false;
+    }
+}
+
 const pinTones: Record<PinStatus, string> = {
     new: 'bg-coral text-ink',
     'in-progress': 'bg-progress text-white',
@@ -108,6 +120,7 @@ export default function RevisionPinDemo() {
     const prefersReducedMotion = useReducedMotion();
 
     const [isViewerDefined, setIsViewerDefined] = useState(false);
+    const [hasNoWebGl, setHasNoWebGl] = useState(false);
     const [isModelLoaded, setIsModelLoaded] = useState(false);
     const [pins, setPins] = useState<DemoPin[]>([]);
     const [roundsUsed, setRoundsUsed] = useState(1);
@@ -152,6 +165,13 @@ export default function RevisionPinDemo() {
             (entries) => {
                 if (entries.some((entry) => entry.isIntersecting)) {
                     observer.disconnect();
+
+                    if (!supportsWebGl()) {
+                        setHasNoWebGl(true);
+
+                        return;
+                    }
+
                     void import('@google/model-viewer').then(() =>
                         setIsViewerDefined(true),
                     );
@@ -352,13 +372,28 @@ export default function RevisionPinDemo() {
                     ) : (
                         <img
                             src={posterSrc}
-                            alt=""
+                            alt={
+                                hasNoWebGl
+                                    ? 'Gambar rumah tinggal Cempaka, contoh desain yang bisa diberi pin revisi.'
+                                    : ''
+                            }
                             width={1500}
                             height={1000}
                             loading="lazy"
                             decoding="async"
                             className="absolute inset-0 h-full w-full object-contain"
                         />
+                    )}
+
+                    {hasNoWebGl && (
+                        <p
+                            role="status"
+                            className="absolute inset-x-4 bottom-4 rounded-panel bg-white/95 px-4 py-3 text-small"
+                        >
+                            Perangkat ini tidak bisa membuka model 3D. Di
+                            Terumbu, klien tetap bisa menulis revisi sebagai
+                            catatan umum.
+                        </p>
                     )}
 
                     {isModelLoaded && (

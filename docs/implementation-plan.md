@@ -682,13 +682,22 @@ props.
 
 Covers PUB-001–010 (landing already built in e65c7ed).
 
-- [ ] Full privacy notice at `/privasi` (NFR-PRIV-001), linked from the
-      footer, registration, tracker entry and every personal-data form.
-- [ ] Landing: *Lacak proyek* action, every figure cited, footer
-      competition and fiction note, WebGL fallback for the demo.
-- [ ] *Coba demo* panel on landing and login, shown only in demo mode.
-- [ ] Titles, descriptions and Open Graph images on public pages (Should).
-- [ ] Tests: AC-F14-02, AC-F14-03; AC-F14-01 as a recorded manual check.
+- [x] Full privacy notice at `/privasi` (NFR-PRIV-001: data, purpose,
+      who sees it, retention, cookies, security, deletion, who runs it),
+      linked from the footers, registration, tracker entry and the *Buat
+      studio* form. The client form in *Buat proyek* carries the consent
+      tick (PRJ-006).
+- [x] Landing: *Lacak proyek* in the header and footer, figures already
+      cited (e65c7ed), footer competition and fiction note, WebGL fallback
+      for the demo with the poster and a short explanation.
+- [x] *Coba demo* panel on landing and login, shown only in demo mode
+      (`config/terumbu.php`, `DEMO_MODE`; moved here from S23 because the
+      panel needs it).
+- [x] Titles, descriptions and Open Graph images on public pages (Should),
+      rendered by the server so WhatsApp previews read them.
+- [x] Tests: AC-F14-02, AC-F14-03. AC-F14-01 (demo pins stay local) is a
+      manual check in the browser's network panel: the demo has no request
+      code at all.
 
 **Done when:** a visitor can go from landing to tracker or registration and
 read how data is used.
@@ -697,7 +706,7 @@ read how data is used.
 
 Covers DEM-001–010, D-022, NFR-OPS-005.
 
-- [ ] Demo mode config flag.
+- [x] Demo mode config flag (built in S22 with the panel).
 - [ ] Fixed seeders: *Studio Ruang Lapang* with owner, admin and member, a
       second studio, projects (a)–(h), the demo house GLB with two or more
       versions and pins with saved views (v2 made with Claude through the

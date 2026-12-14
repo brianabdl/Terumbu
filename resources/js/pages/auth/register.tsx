@@ -8,7 +8,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { reefButton } from '@/lib/reef-button';
 import { reefInput } from '@/lib/reef-input';
 import { cn } from '@/lib/utils';
-import { login } from '@/routes';
+import { login, privacy } from '@/routes';
 import { store } from '@/routes/register';
 import type { TeamInvitationContext } from '@/types';
 
@@ -131,6 +131,17 @@ export default function Register({ passwordRules, teamInvitation }: Props) {
                     </>
                 )}
             </Form>
+
+            <p className="mt-6 text-small text-ink-muted">
+                Dengan mendaftar, Anda menyetujui{' '}
+                <TextLink
+                    href={privacy()}
+                    className="font-semibold text-ink decoration-line-strong"
+                >
+                    Kebijakan privasi
+                </TextLink>{' '}
+                Terumbu.
+            </p>
 
             <p className="mt-8 text-ink-muted">
                 Sudah punya akun?{' '}
