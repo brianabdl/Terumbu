@@ -29,6 +29,8 @@ type DesignViewerProps = {
     onPick?: (picked: PickedPoint) => void;
     onMarkerSelect?: (id: number) => void;
     onMessage?: (message: string) => void;
+    /** Called when the person moves the camera, to keep a second viewer in step (DRV-029). */
+    onCameraChange?: (view: CameraView) => void;
     ref?: Ref<DesignViewerHandle>;
 };
 
@@ -100,6 +102,7 @@ function ModelStage({
     onPick,
     onMarkerSelect,
     onMessage,
+    onCameraChange,
     ref,
 }: DesignViewerProps) {
     const viewerRef = useRef<ModelViewerElement>(null);
@@ -127,10 +130,32 @@ function ModelStage({
         }
 
         const handleError = () => setFailed(true);
-        viewer.addEventListener('error', handleError);
+        // Only moves made by the person are passed on, so two viewers kept
+        // in step never echo each other.
+        const handleCamera = (event: Event) => {
+            if (
+                (event as CustomEvent<{ source: string }>).detail?.source !==
+                    'user-interaction' ||
+                !onCameraChange
+            ) {
+                return;
+            }
 
-        return () => viewer.removeEventListener('error', handleError);
-    }, [defined]);
+            onCameraChange({
+                type: 'model',
+                orbit: viewer.getCameraOrbit().toString(),
+                target: viewer.getCameraTarget().toString(),
+                fov: `${viewer.getFieldOfView()}deg`,
+            });
+        };
+        viewer.addEventListener('error', handleError);
+        viewer.addEventListener('camera-change', handleCamera);
+
+        return () => {
+            viewer.removeEventListener('error', handleError);
+            viewer.removeEventListener('camera-change', handleCamera);
+        };
+    }, [defined, onCameraChange]);
 
     const showView = (view: CameraView) => {
         const viewer = viewerRef.current;

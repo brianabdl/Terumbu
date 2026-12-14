@@ -67,12 +67,20 @@ export default function TrackerDesign({
     const [draft, setDraft] = useState<Draft | null>(null);
     const [selectedPin, setSelectedPin] = useState<number | null>(null);
     const [hint, setHint] = useState('');
+    const [comparing, setComparing] = useState(false);
+    const [phoneSide, setPhoneSide] = useState<'current' | 'previous'>(
+        'current',
+    );
+    const compareRef = useRef<DesignViewerHandle>(null);
     const version =
         versions.find((item) => item.id === currentId) ?? versions[0];
     const reviewing = version?.status === 'in_review';
     const versionPins = version
         ? pins.filter((pin) => pin.versionId === version.id)
         : [];
+    const previous = version?.number
+        ? versions.find((item) => item.number === (version.number ?? 0) - 1)
+        : undefined;
     const openPins = versionPins.filter(
         (pin) => pin.status === 'open' || pin.status === 'in_progress',
     );
@@ -125,28 +133,136 @@ export default function TrackerDesign({
                                 selectedId={version.id}
                                 onSelect={setCurrentId}
                             />
-                            <DesignViewer
-                                key={version.id}
-                                ref={viewerRef}
-                                version={version}
-                                markers={pinMarkers(
-                                    pins,
-                                    version.id,
-                                    selectedPin,
-                                )}
-                                pickMode={pickMode}
-                                onPick={picked}
-                                onMarkerSelect={(id) => {
-                                    const pin = pins.find(
-                                        (item) => item.id === id,
-                                    );
+                            {previous && (
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <label className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
+                                        <input
+                                            type="checkbox"
+                                            checked={comparing}
+                                            onChange={(event) => {
+                                                setComparing(
+                                                    event.target.checked,
+                                                );
+                                                setPickMode(false);
+                                            }}
+                                            className="size-5 accent-ink"
+                                        />
+                                        Bandingkan dengan{' '}
+                                        {previous.label.toLowerCase()}
+                                    </label>
+                                    {comparing && (
+                                        <div
+                                            role="group"
+                                            aria-label="Versi yang ditampilkan"
+                                            className="flex gap-2 md:hidden"
+                                        >
+                                            {(
+                                                ['current', 'previous'] as const
+                                            ).map((side) => (
+                                                <button
+                                                    key={side}
+                                                    type="button"
+                                                    aria-pressed={
+                                                        phoneSide === side
+                                                    }
+                                                    onClick={() =>
+                                                        setPhoneSide(side)
+                                                    }
+                                                    className={cn(
+                                                        'min-h-11 rounded-full border px-4 text-small font-semibold',
+                                                        phoneSide === side
+                                                            ? 'border-ink bg-ink text-white'
+                                                            : 'border-line-strong bg-white',
+                                                    )}
+                                                >
+                                                    {side === 'current'
+                                                        ? version.label
+                                                        : previous.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                            {comparing && previous ? (
+                                <div className="grid gap-3 md:grid-cols-2">
+                                    <div
+                                        className={cn(
+                                            'grid gap-2',
+                                            phoneSide !== 'previous' &&
+                                                'max-md:hidden',
+                                        )}
+                                    >
+                                        <p className="text-small font-semibold">
+                                            {previous.label}
+                                        </p>
+                                        <DesignViewer
+                                            key={`compare-${previous.id}`}
+                                            ref={compareRef}
+                                            version={previous}
+                                            markers={pinMarkers(
+                                                pins,
+                                                previous.id,
+                                                null,
+                                            )}
+                                            onCameraChange={(view) =>
+                                                viewerRef.current?.showView(
+                                                    view,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                    <div
+                                        className={cn(
+                                            'grid gap-2',
+                                            phoneSide !== 'current' &&
+                                                'max-md:hidden',
+                                        )}
+                                    >
+                                        <p className="text-small font-semibold">
+                                            {version.label}
+                                        </p>
+                                        <DesignViewer
+                                            key={`compare-${version.id}`}
+                                            ref={viewerRef}
+                                            version={version}
+                                            markers={pinMarkers(
+                                                pins,
+                                                version.id,
+                                                selectedPin,
+                                            )}
+                                            onCameraChange={(view) =>
+                                                compareRef.current?.showView(
+                                                    view,
+                                                )
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                            ) : (
+                                <DesignViewer
+                                    key={version.id}
+                                    ref={viewerRef}
+                                    version={version}
+                                    markers={pinMarkers(
+                                        pins,
+                                        version.id,
+                                        selectedPin,
+                                    )}
+                                    pickMode={pickMode}
+                                    onPick={picked}
+                                    onMarkerSelect={(id) => {
+                                        const pin = pins.find(
+                                            (item) => item.id === id,
+                                        );
 
-                                    if (pin) {
-                                        selectPin(pin);
-                                    }
-                                }}
-                                onMessage={setHint}
-                            />
+                                        if (pin) {
+                                            selectPin(pin);
+                                        }
+                                    }}
+                                    onMessage={setHint}
+                                />
+                            )}
                             <p
                                 role="status"
                                 aria-live="polite"

@@ -19,6 +19,7 @@ use App\Models\TrackerSession;
 use App\Support\CostEstimate;
 use App\Support\PaymentPlan;
 use App\Support\PrivateFiles;
+use App\Support\RevisionRounds;
 use App\Support\Rupiah;
 use App\Support\StageTimeline;
 use App\Support\WhatsApp;
@@ -222,6 +223,7 @@ class TrackerController extends Controller
                 'type' => 'design_review',
                 'stageId' => $review->id,
                 'title' => "{$review->name} versi {$review->inReviewVersion->number} siap ditinjau",
+                'rounds' => RevisionRounds::for($review)['label'],
                 'posterUrl' => $review->inReviewVersion->poster_path === null ? null : PrivateFiles::url($review->inReviewVersion->poster_path),
             ];
         }

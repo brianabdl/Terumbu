@@ -40,6 +40,7 @@ type NextAction =
           stageId: number;
           title: string;
           posterUrl: string | null;
+          rounds: string;
       };
 
 type Props = {
@@ -247,6 +248,9 @@ export default function TrackerShow({
                             <h2 className="text-heading font-bold">
                                 {nextAction.title}
                             </h2>
+                            <p className="text-small font-semibold tabular-nums">
+                                {nextAction.rounds}
+                            </p>
                             <p className="text-ink-muted">
                                 Putar desainnya, tandai bagian yang ingin
                                 diubah, atau setujui jika sudah sesuai.

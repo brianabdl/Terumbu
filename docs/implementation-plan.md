@@ -740,19 +740,29 @@ Covers the rest of 04, remaining Shoulds, 05 §5.
 
 - [ ] NFR audit: Lighthouse on the tracker (NFR-PERF-001), 3D timing,
       keyboard and screen-reader pass, 200% zoom, contrast, WhatsApp in-app
-      browser, reduced motion.
-- [ ] Remaining Shoulds in priority order, for example DRV-029 version
-      compare, WSP-009 role explanations, TRK-016 only if Coulds are reached.
-- [ ] Indonesian error pages and logs without personal data (NFR-OPS-003).
+      browser, reduced motion. Needs the hosted app and the reference
+      phone; open.
+- [x] Remaining Shoulds: DRV-029 version compare on the client's design
+      page (side by side on desktop, a toggle on phones, cameras kept in
+      step), *Revisi* rounds on the tracker's design card (from S15).
+      WSP-009 role explanations were built in S04. TRK-016 (Could) is not
+      built.
+- [x] Indonesian error pages for 403, 404, 429, 500 and 503, and a toast
+      for an expired session (419). Server errors keep Laravel's debug page
+      only while `APP_DEBUG` is on. Logs carry only the user id Laravel
+      adds; no request input or client data is logged by the app.
 - [ ] First VPS deploy over HTTPS (NFR-OPS-001): server setup, private
       uploads folder outside the web root, PHP upload limits that fit ten
-      photos in one stage update, queue and scheduler, demo seed;
+      photos in one stage update (and 20 MB GLB files), `DEMO_MODE=true`
+      and `DEMO_PASSWORD` on the judging deployment, queue and scheduler
+      (expired tracker sessions, instalments due on start dates), demo seed;
       daily backup cron (NFR-OPS-002); full test suite before every deploy
       (NFR-OPS-004). Then re-run J2 and J6 on the hosted app from a real
-      phone.
+      phone. Needs the team's server; open.
 - [ ] Code walkthrough per milestone so every member can explain the code.
+      Team task; open.
 - [ ] Demo video following J6; tick the competition checklist in
       [05 §5](prd/05-release-plan.md#5-competition-checklist) and update the
-      PRD statuses to `Built` or `Verified`.
+      PRD statuses to `Built` or `Verified`. Team task; open.
 
 **Done when:** every item in the competition checklist is ticked.

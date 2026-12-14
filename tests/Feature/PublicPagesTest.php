@@ -3,6 +3,7 @@
 use App\Models\Client;
 use App\Models\Project;
 use App\Models\User;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('the privacy notice is linked from registration, tracker entry and the footers (AC-F14-02)', function () {
@@ -46,4 +47,27 @@ test('public pages carry a description and Open Graph tags (PUB-009)', function 
     expect($html)->toContain('<meta name="description"')
         ->toContain('property="og:title"')
         ->toContain('property="og:image"');
+});
+
+test('errors show an Indonesian page with the right status (NFR-OPS-003)', function () {
+    $this->get('/halaman-yang-tidak-ada/sama-sekali/lagi')
+        ->assertNotFound()
+        ->assertInertia(fn (Assert $page) => $page->component('error')->where('status', 404));
+
+    $member = User::factory()->withStudio()->create();
+    $other = User::factory()->withStudio()->create();
+
+    $this->actingAs($member)
+        ->get(route('projects.payment-plan.edit', ['current_team' => $other->currentTeam->slug, 'project' => Project::factory()->forStudio($other->currentTeam)->create()->id]))
+        ->assertForbidden();
+});
+
+test('server errors show the friendly page when debug is off', function () {
+    config(['app.debug' => false]);
+    Route::get('/__rusak', fn () => throw new RuntimeException('rahasia internal'));
+
+    $response = $this->get('/__rusak');
+
+    $response->assertStatus(500)->assertInertia(fn (Assert $page) => $page->component('error')->where('status', 500));
+    expect($response->getContent())->not->toContain('rahasia internal');
 });

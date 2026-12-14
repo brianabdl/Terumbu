@@ -12,7 +12,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     // The footer lines up with the page column: the tracker is phone-wide.
     const component = usePage().component;
     const width =
-        component === 'privacy'
+        component === 'privacy' || component === 'error'
             ? 'max-w-2xl'
             : component.startsWith('studio-')
               ? 'max-w-5xl'
