@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Designs\ChangeRevisionAllowance;
 use App\Actions\Designs\PublishDesignVersion;
 use App\Actions\Designs\UploadDesignVersion;
 use App\Enums\DesignVersionStatus;
@@ -16,6 +17,7 @@ use App\Models\RevisionPin;
 use App\Models\Stage;
 use App\Models\Team;
 use App\Support\PrivateFiles;
+use App\Support\RevisionRounds;
 use App\Support\ShareMessage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,6 +55,9 @@ class DesignVersionController extends Controller
                 'statusLabel' => $stage->status->label(),
                 'revisionAllowance' => $stage->revision_allowance,
             ],
+            'rounds' => RevisionRounds::for($stage),
+            'impact' => RevisionRounds::impact($stage),
+            'canManageRevisions' => $request->user()->can('manageRevisions', $project),
             'versions' => $versions->map(fn (DesignVersion $version) => $version->toViewer())->values(),
             'selectedId' => $request->integer('versi') ?: ($inReview ?? $versions->first())?->getKey(),
             'pins' => $stage->revisionPins()->with(['designVersion', 'answeredIn', 'messages'])->get()
@@ -76,6 +81,23 @@ class DesignVersionController extends Controller
                 ],
             ],
         ]);
+    }
+
+    public function allowance(Request $request, Team $currentTeam, Project $project, Stage $stage, ChangeRevisionAllowance $change): RedirectResponse
+    {
+        Gate::authorize('manageRevisions', $project);
+        abort_unless($stage->kind === StageKind::Design, 404);
+
+        $input = $request->validate([
+            'allowance' => ['required', 'integer', 'min:0', 'max:10'],
+            'reason' => ['required', 'string', 'max:500'],
+        ], ['reason.required' => 'Tulis alasannya. Klien akan membacanya di riwayat proyek.']);
+
+        $change->handle($stage, (int) $input['allowance'], $input['reason'], $request->user());
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Jatah revisi diubah.']);
+
+        return back();
     }
 
     public function store(StoreDesignVersionRequest $request, Team $currentTeam, Project $project, Stage $stage, UploadDesignVersion $upload): RedirectResponse

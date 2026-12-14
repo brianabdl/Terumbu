@@ -85,6 +85,7 @@ Route::prefix('{current_team}')
 
             Route::controller(DesignVersionController::class)->group(function () {
                 Route::get('projects/{project}/stages/{stage}/desain', 'index')->name('stages.design');
+                Route::patch('projects/{project}/stages/{stage}/allowance', 'allowance')->name('stages.allowance');
                 Route::post('projects/{project}/stages/{stage}/versions', 'store')->name('stages.versions.store');
                 Route::post('projects/{project}/stages/{stage}/versions/{designVersion}/publish', 'publish')->name('stages.versions.publish');
                 Route::delete('projects/{project}/stages/{stage}/versions/{designVersion}', 'destroy')->name('stages.versions.destroy');
@@ -94,6 +95,7 @@ Route::prefix('{current_team}')
                 Route::post('projects/{project}/stages/{stage}/versions/{designVersion}/pins', 'store')->name('stages.pins.store');
                 Route::patch('projects/{project}/stages/{stage}/pins/{revisionPin}', 'status')->name('stages.pins.status');
                 Route::post('projects/{project}/stages/{stage}/pins/{revisionPin}/messages', 'message')->name('stages.pins.messages');
+                Route::post('projects/{project}/stages/{stage}/pins/{revisionPin}/decision', 'decision')->name('stages.pins.decision');
             });
         });
 

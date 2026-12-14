@@ -44,6 +44,14 @@ class ProjectPolicy
         return $project->isOpen() && $user->belongsToTeam($project->team);
     }
 
+    /**
+     * Change a revision allowance and decide additional work (03).
+     */
+    public function manageRevisions(User $user, Project $project): bool
+    {
+        return $project->isOpen() && $user->hasTeamPermission($project->team, TeamPermission::ManageRevisions);
+    }
+
     public function cancel(User $user, Project $project): bool
     {
         return $project->isOpen()

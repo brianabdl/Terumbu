@@ -38,6 +38,9 @@ enum ActivityType: string
     case PinReopened = 'pin.reopened';
     case PinWithdrawn = 'pin.withdrawn';
     case PinMessagePosted = 'pin.message_posted';
+    case AllowanceChanged = 'allowance.changed';
+    case AdditionalWorkFlagged = 'additional_work.flagged';
+    case AdditionalWorkDecided = 'additional_work.decided';
 
     public function category(): ActivityCategory
     {
@@ -65,7 +68,10 @@ enum ActivityType: string
             self::PinStatusChanged,
             self::PinReopened,
             self::PinWithdrawn,
-            self::PinMessagePosted => ActivityCategory::Design,
+            self::PinMessagePosted,
+            self::AllowanceChanged,
+            self::AdditionalWorkFlagged,
+            self::AdditionalWorkDecided => ActivityCategory::Design,
         };
     }
 
@@ -113,7 +119,9 @@ enum ActivityType: string
             self::StagePlanChanged => "{$actorName} mengubah rencana tahap: ".self::planChanges($data),
             self::TrackerOpened => "{$actorName} membuka halaman proyek",
             self::VersionDraftUploaded => "{$actorName} mengunggah draf desain untuk tahap {$data['stage']}",
-            self::VersionPublished => "{$actorName} mengirim {$data['stage']} versi {$data['number']} untuk ditinjau".self::note($data),
+            self::VersionPublished => "{$actorName} mengirim {$data['stage']} versi {$data['number']} untuk ditinjau"
+                .(isset($data['round']) ? ' ('.(RoundType::tryFrom((string) $data['round'])?->label() ?? '').')' : '')
+                .self::note($data),
             self::PinCreated => empty($data['general'])
                 ? "{$actorName} menandai revisi #{$data['number']} di {$data['stage']} versi {$data['version']}".self::note($data)
                 : "{$actorName} menulis catatan umum #{$data['number']} untuk {$data['stage']} versi {$data['version']}".self::note($data),
@@ -121,6 +129,13 @@ enum ActivityType: string
             self::PinReopened => "{$actorName} membuka lagi revisi #{$data['number']}".self::note($data),
             self::PinWithdrawn => "{$actorName} menarik revisi #{$data['number']}",
             self::PinMessagePosted => "{$actorName} membalas revisi #{$data['number']}",
+            self::AllowanceChanged => "{$actorName} mengubah jatah revisi {$data['stage']} dari {$data['old']} ke {$data['new']} putaran".self::reason($data),
+            self::AdditionalWorkFlagged => "Revisi #{$data['number']} dicatat sebagai pekerjaan tambahan karena jatah revisi {$data['stage']} sudah habis",
+            self::AdditionalWorkDecided => match ($data['decision']) {
+                'waived' => "{$actorName} menggratiskan pekerjaan tambahan revisi #{$data['number']}",
+                'declined' => "{$actorName} menolak pekerjaan tambahan revisi #{$data['number']}".self::reason($data),
+                default => "{$actorName} memutuskan pekerjaan tambahan revisi #{$data['number']}",
+            },
             self::WhatsappShareOpened => "{$actorName} membuka pesan WhatsApp ".(ShareTemplate::tryFrom((string) ($data['template'] ?? ''))?->label() ?? 'untuk klien'),
         };
     }

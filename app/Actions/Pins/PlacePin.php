@@ -15,6 +15,7 @@ use App\Models\Project;
 use App\Models\RevisionPin;
 use App\Models\User;
 use App\Support\PrivateFiles;
+use App\Support\RevisionRounds;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -29,6 +30,8 @@ use Throwable;
  */
 class PlacePin
 {
+    public const string EXHAUSTED = 'Jatah revisi sudah habis. Revisi ini dicatat sebagai pekerjaan tambahan dan studio bisa mengenakan biaya.';
+
     public const string SUPERSEDED = 'Versi ini sudah diganti. Beri revisi di versi terbaru.';
 
     public function __construct(private RecordActivity $recordActivity)
@@ -37,7 +40,7 @@ class PlacePin
     }
 
     /**
-     * @param  array{note: string, point?: array<string, mixed>|null, camera?: array<string, mixed>|null, photo?: UploadedFile|null}  $input
+     * @param  array{note: string, point?: array<string, mixed>|null, camera?: array<string, mixed>|null, photo?: UploadedFile|null, confirm_additional?: bool}  $input
      */
     public function handle(DesignVersion $version, User|Client $author, array $input): RevisionPin
     {
@@ -59,7 +62,7 @@ class PlacePin
     }
 
     /**
-     * @param  array{note: string, point?: array<string, mixed>|null, camera?: array<string, mixed>|null, photo?: UploadedFile|null}  $input
+     * @param  array{note: string, point?: array<string, mixed>|null, camera?: array<string, mixed>|null, photo?: UploadedFile|null, confirm_additional?: bool}  $input
      */
     private function place(DesignVersion $version, User|Client $author, array $input, ?StoredImage $photo): RevisionPin
     {
@@ -97,6 +100,14 @@ class PlacePin
 
         $stage = $locked->stage;
 
+        // With no rounds left, a client's pin is additional work, saved only
+        // after they confirm the warning (RVA-007).
+        $additional = $fromClient && RevisionRounds::for($stage)['left'] === 0;
+
+        if ($additional && empty($input['confirm_additional'])) {
+            throw ValidationException::withMessages(['allowance' => self::EXHAUSTED]);
+        }
+
         $pin = $stage->revisionPins()->create([
             'design_version_id' => $locked->id,
             'number' => (int) $stage->revisionPins()->max('number') + 1,
@@ -111,7 +122,16 @@ class PlacePin
             'reference_photo_path' => $photo?->path,
             'reference_thumbnail_path' => $photo?->thumbnailPath,
             'status' => PinStatus::Open,
+            'is_additional_work' => $additional,
+            'additional_work_outcome' => $additional ? 'pending' : null,
         ]);
+
+        if ($additional) {
+            $this->recordActivity->handle($project, ActivityType::AdditionalWorkFlagged, [
+                'number' => $pin->number,
+                'stage' => $stage->name,
+            ], $pin, $author);
+        }
 
         $this->recordActivity->handle($project, ActivityType::PinCreated, array_filter([
             'number' => $pin->number,

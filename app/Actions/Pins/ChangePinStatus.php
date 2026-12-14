@@ -41,6 +41,10 @@ class ChangePinStatus
                 throw ValidationException::withMessages(['status' => ChangeStageStatus::STALE]);
             }
 
+            if ($locked->is_additional_work && $locked->additional_work_outcome === 'pending' && $to !== PinStatus::Declined) {
+                throw ValidationException::withMessages(['status' => 'Putuskan dulu pekerjaan tambahan ini: tagih, gratiskan atau tolak.']);
+            }
+
             if ($to === PinStatus::Declined && trim((string) $reason) === '') {
                 throw ValidationException::withMessages(['reason' => 'Tulis alasan menolak. Klien membacanya di pin ini.']);
             }

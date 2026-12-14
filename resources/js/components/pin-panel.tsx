@@ -130,6 +130,18 @@ export default function PinPanel({
                                             Internal
                                         </span>
                                     )}
+                                    {pin.isAdditionalWork && (
+                                        <span className="rounded-full bg-waiting-soft px-2 py-0.5 font-semibold text-waiting">
+                                            Pekerjaan tambahan
+                                            {pin.additionalWorkOutcome ===
+                                                'pending' &&
+                                                ', menunggu keputusan'}
+                                            {pin.additionalWorkOutcome ===
+                                                'waived' && ', digratiskan'}
+                                            {pin.additionalWorkOutcome ===
+                                                'declined' && ', ditolak'}
+                                        </span>
+                                    )}
                                     {pin.answeredIn !== null && (
                                         <span className="text-success">
                                             Dijawab di versi {pin.answeredIn}

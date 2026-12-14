@@ -26,6 +26,7 @@ import type {
     DesignPoint,
     DesignVersionView,
     PinItem,
+    RevisionRounds,
 } from '@/types';
 
 type Props = {
@@ -38,6 +39,7 @@ type Props = {
     approvalStatement: string | null;
     canPin: boolean;
     pins: PinItem[];
+    rounds: RevisionRounds;
 };
 
 type Draft = { point: DesignPoint | null; camera: CameraView | null };
@@ -56,6 +58,7 @@ export default function TrackerDesign({
     approvalStatement,
     canPin,
     pins,
+    rounds,
 }: Props) {
     const viewerRef = useRef<DesignViewerHandle>(null);
     const [currentId, setCurrentId] = useState(selectedId);
@@ -319,7 +322,16 @@ export default function TrackerDesign({
                     point={draft.point}
                     camera={draft.camera}
                     designVersionId={version.id}
-                    submitLabel="Kirim revisi"
+                    warning={
+                        rounds.left === 0
+                            ? 'Jatah revisi sudah habis. Revisi ini dicatat sebagai pekerjaan tambahan dan studio bisa mengenakan biaya.'
+                            : null
+                    }
+                    submitLabel={
+                        rounds.left === 0
+                            ? 'Lanjutkan sebagai pekerjaan tambahan'
+                            : 'Kirim revisi'
+                    }
                     onClose={() => setDraft(null)}
                 />
             )}

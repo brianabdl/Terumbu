@@ -128,7 +128,7 @@ test('publishing numbers the version, supersedes the last one and waits for the 
         ->and($v2->number)->toBe(2)
         ->and($stage->refresh()->status)->toBe(StageStatus::AwaitingApproval)
         ->and($project->activityEvents()->where('type', ActivityType::VersionPublished)->latest('id')->first()->sentence())
-        ->toEndWith('mengirim Desain 3D versi 2 untuk ditinjau: Atap dibuat lebih landai.');
+        ->toEndWith('mengirim Desain 3D versi 2 untuk ditinjau (Perbaikan dari studio): Atap dibuat lebih landai.');
 });
 
 test('a stage that has not started cannot receive a version', function () {

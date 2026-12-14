@@ -6,11 +6,12 @@ use App\Actions\Activity\RecordActivity;
 use App\Actions\Stages\ChangeStageStatus;
 use App\Enums\ActivityType;
 use App\Enums\DesignVersionStatus;
-use App\Enums\PinStatus;
+use App\Enums\RoundType;
 use App\Enums\StageStatus;
 use App\Models\DesignVersion;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\RevisionRounds;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -71,12 +72,11 @@ class PublishDesignVersion
             ]);
 
             // Done pins from earlier versions are answered by this one and
-            // lock (DRV-023, D-005).
-            $stage->revisionPins()
-                ->where('status', PinStatus::Done)
-                ->whereNull('answered_in_version_id')
-                ->where('design_version_id', '!=', $locked->id)
-                ->update(['answered_in_version_id' => $locked->id]);
+            // lock (DRV-023, D-005); what they were decides the round (D-007).
+            $answered = RevisionRounds::pinsToAnswer($stage, $locked);
+            $type = RevisionRounds::typeFor($lastNumber + 1, $answered);
+            $locked->update(['round_type' => $type, 'counts_as_round' => $type === RoundType::Round]);
+            $answered->each(fn ($pin) => $pin->update(['answered_in_version_id' => $locked->id]));
 
             $stage->update(['status' => StageStatus::AwaitingApproval]);
 
@@ -84,6 +84,7 @@ class PublishDesignVersion
                 'stage' => $stage->name,
                 'number' => $locked->number,
                 'note' => $locked->change_note,
+                'round' => $type?->value,
             ]), $locked, $actor);
 
             $version->setRawAttributes($locked->getAttributes(), true);

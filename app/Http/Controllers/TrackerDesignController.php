@@ -9,6 +9,7 @@ use App\Enums\StageStatus;
 use App\Models\DesignVersion;
 use App\Models\RevisionPin;
 use App\Models\TrackerSession;
+use App\Support\RevisionRounds;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -49,6 +50,7 @@ class TrackerDesignController extends Controller
             'selectedId' => $request->integer('versi') ?: ($inReview ?? $versions->first())?->getKey(),
             'approvalStatement' => $canDecide ? $designStage->approvalStatement() : null,
             'canPin' => $canDecide,
+            'rounds' => RevisionRounds::for($designStage),
             'pins' => $designStage->revisionPins()->visibleToClient()->with(['designVersion', 'answeredIn', 'messages'])->get()
                 ->map(fn (RevisionPin $pin) => [...$pin->toListItem(), 'isOwn' => $pin->client_id === $session->client_id])->values(),
         ]);

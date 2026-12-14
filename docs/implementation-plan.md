@@ -527,17 +527,20 @@ Covers DRV-011–022, DRV-024, DRV-026, DRV-027 (Should), D-005, D-015.
 Covers RVA-001–008, RVA-010, RVA-011, D-007. RVA-009 (charging) lands in
 S17; RVA-012 in S20.
 
-- [ ] Allowance on design stages, copied from the template, editable with a
+- [x] Allowance on design stages, copied from the template, editable with a
       reason until completed, never below rounds used.
-- [ ] Round counting per D-007, *Perbaikan dari studio* and *Putaran
-      tambahan* labels, impact text before publishing.
-- [ ] `Revisi: 2 dari 3 terpakai` on the tracker design card and the studio
-      stage view.
-- [ ] Exhausted-allowance warning before a client pin is saved; pin flagged
-      additional work with outcome pending.
-- [ ] Owner and admin decisions: waive or decline now; charge after S17.
+- [x] Round counting per D-007 (`round_type` on each published version,
+      `RevisionRounds`), *Perbaikan dari studio* and *Putaran tambahan*
+      labels, impact text before publishing.
+- [x] `Revisi: 2 dari 3 terpakai` on the tracker design page and the studio
+      design page. (The tracker home title block gets *Revisi* with the
+      design card polish in S24.)
+- [x] Exhausted-allowance warning before a client pin is saved (the sheet
+      carries the warning and the save button reads *Lanjutkan sebagai
+      pekerjaan tambahan*); pin flagged additional work with outcome pending.
+- [x] Owner and admin decisions: waive or decline now; charge after S17.
       Pending pins cannot move on until decided.
-- [ ] Tests: AC-F05-01, AC-F05-02, AC-F05-04, allowance errors.
+- [x] Tests: AC-F05-01, AC-F05-02, AC-F05-04, allowance errors.
 
 **Done when:** J3 passes end to end, including rounds left after v2.
 

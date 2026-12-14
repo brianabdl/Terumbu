@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Pins\ChangePinStatus;
+use App\Actions\Pins\DecideAdditionalWork;
 use App\Actions\Pins\PlacePin;
 use App\Actions\Pins\PostPinMessage;
 use App\Enums\PinStatus;
@@ -15,6 +16,7 @@ use App\Models\RevisionPin;
 use App\Models\Stage;
 use App\Models\Team;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 
@@ -43,6 +45,26 @@ class PinController extends Controller
         $change->byStudio($revisionPin, $status, $request->user(), $request->validated('reason'));
 
         return $this->done("Revisi #{$revisionPin->number} ditandai ".strtolower($status->label()).'.');
+    }
+
+    /**
+     * Waive or decline a pending additional-work pin (RVA-008).
+     */
+    public function decision(Request $request, Team $currentTeam, Project $project, Stage $stage, RevisionPin $revisionPin, DecideAdditionalWork $decide): RedirectResponse
+    {
+        Gate::authorize('manageRevisions', $project);
+        $revisionPin->setRelation('stage', $stage);
+
+        $input = $request->validate([
+            'decision' => ['required', 'in:waive,decline'],
+            'reason' => ['nullable', 'required_if:decision,decline', 'string', 'max:500'],
+        ], ['reason.required_if' => 'Tulis alasan menolak. Klien membacanya di pin ini.']);
+
+        $input['decision'] === 'waive'
+            ? $decide->waive($revisionPin, $request->user())
+            : $decide->decline($revisionPin, (string) $input['reason'], $request->user());
+
+        return $this->done("Keputusan untuk revisi #{$revisionPin->number} disimpan.");
     }
 
     public function message(PinMessageRequest $request, Team $currentTeam, Project $project, Stage $stage, RevisionPin $revisionPin, PostPinMessage $post): RedirectResponse

@@ -22,13 +22,20 @@ import { reefButton } from '@/lib/reef-button';
 import { reefInput } from '@/lib/reef-input';
 import { cn } from '@/lib/utils';
 import { show } from '@/routes/projects';
+import { allowance as changeAllowance } from '@/routes/stages';
 import {
+    decision as pinDecision,
     messages as pinMessages,
     status as pinStatus,
     store as pinStore,
 } from '@/routes/stages/pins';
 import { destroy, publish, store } from '@/routes/stages/versions';
-import type { DesignVersionView, PinItem, ShareMessage } from '@/types';
+import type {
+    DesignVersionView,
+    PinItem,
+    RevisionRounds,
+    ShareMessage,
+} from '@/types';
 
 type Props = {
     project: { id: number; code: string; title: string; status: string };
@@ -47,6 +54,9 @@ type Props = {
     share: { number: string; message: ShareMessage } | null;
     pins: PinItem[];
     canPin: boolean;
+    rounds: RevisionRounds;
+    impact: string;
+    canManageRevisions: boolean;
 };
 
 /**
@@ -65,6 +75,9 @@ export default function ProjectDesign({
     share,
     pins,
     canPin,
+    rounds,
+    impact,
+    canManageRevisions,
 }: Props) {
     const { currentTeam } = usePage().props;
     const route = {
@@ -79,6 +92,8 @@ export default function ProjectDesign({
     const [pickMode, setPickMode] = useState(false);
     const [draft, setDraft] = useState<PickedPoint | null>(null);
     const [declining, setDeclining] = useState<PinItem | null>(null);
+    const [editingAllowance, setEditingAllowance] = useState(false);
+    const [decliningWork, setDecliningWork] = useState<PinItem | null>(null);
     const [filter, setFilter] = useState<{ status: string; version: string }>({
         status: 'all',
         version: 'all',
@@ -204,6 +219,11 @@ export default function ProjectDesign({
                                     status={versionBadge[version.status]}
                                     label={version.statusLabel}
                                 />
+                                {version.roundLabel && (
+                                    <span className="text-small font-semibold text-ink-muted">
+                                        {version.roundLabel}
+                                    </span>
+                                )}
                             </div>
                             <p className="text-small text-ink-muted">
                                 Diunggah {version.authorName},{' '}
@@ -233,6 +253,26 @@ export default function ProjectDesign({
                 </section>
 
                 <aside className="grid content-start gap-6">
+                    <section
+                        aria-label="Jatah revisi"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-panel border border-line p-4"
+                    >
+                        <p className="font-semibold tabular-nums">
+                            {rounds.label}
+                        </p>
+                        {canManageRevisions && stage.status !== 'completed' && (
+                            <button
+                                type="button"
+                                onClick={() => setEditingAllowance(true)}
+                                className={reefButton({
+                                    variant: 'outline',
+                                    size: 'sm',
+                                })}
+                            >
+                                Ubah jatah
+                            </button>
+                        )}
+                    </section>
                     <section
                         aria-labelledby="pins-heading"
                         className="grid gap-4"
@@ -327,6 +367,7 @@ export default function ProjectDesign({
                     </section>
                     {canWork && version?.status === 'draft' && (
                         <PublishCard
+                            impact={impact}
                             version={version}
                             noteRequired={hasPublished}
                             action={publish({
@@ -357,6 +398,58 @@ export default function ProjectDesign({
                     camera={draft.view}
                     submitLabel="Simpan catatan"
                     onClose={() => setDraft(null)}
+                />
+            )}
+
+            {decliningWork && (
+                <ReasonDialog
+                    open
+                    onOpenChange={(open) => !open && setDecliningWork(null)}
+                    title={`Tolak pekerjaan tambahan #${decliningWork.number}?`}
+                    description="Klien membaca alasannya di pin ini."
+                    confirmLabel="Tolak pekerjaan tambahan"
+                    action={pinDecision({
+                        ...route,
+                        revisionPin: decliningWork.id,
+                    })}
+                    initial={{ decision: 'decline' }}
+                />
+            )}
+
+            {editingAllowance && (
+                <ReasonDialog
+                    open
+                    onOpenChange={(open) => !open && setEditingAllowance(false)}
+                    title="Ubah jatah revisi"
+                    description="Klien melihat perubahan ini di riwayat proyek. Jatah tidak bisa lebih kecil dari putaran yang sudah terpakai."
+                    confirmLabel="Simpan jatah"
+                    action={changeAllowance(route)}
+                    initial={{ allowance: rounds.allowance }}
+                    renderFields={({ data, setData, errors }) => (
+                        <div className="grid gap-2">
+                            <label
+                                htmlFor="new-allowance"
+                                className="text-small font-semibold"
+                            >
+                                Jatah revisi (putaran)
+                            </label>
+                            <input
+                                id="new-allowance"
+                                type="number"
+                                min={rounds.used}
+                                max={10}
+                                value={Number(data.allowance ?? 0)}
+                                onChange={(event) =>
+                                    setData(
+                                        'allowance',
+                                        Number(event.target.value),
+                                    )
+                                }
+                                className={cn(reefInput, 'w-28 tabular-nums')}
+                            />
+                            <InputError message={errors.allowance} />
+                        </div>
+                    )}
                 />
             )}
 
@@ -409,11 +502,13 @@ function ChangesPanel({
 }
 
 function PublishCard({
+    impact,
     version,
     noteRequired,
     action,
     onDelete,
 }: {
+    impact: string;
     version: DesignVersionView;
     noteRequired: boolean;
     action: ReturnType<typeof publish>;
@@ -438,6 +533,9 @@ function PublishCard({
                 Klien bisa memutar desain, menandai bagian yang ingin diubah,
                 lalu menyetujuinya. Tahap ini menunggu persetujuan klien setelah
                 dikirim.
+            </p>
+            <p className="rounded-panel bg-paper px-4 py-3 text-small font-semibold">
+                {impact}
             </p>
             <div className="grid gap-2">
                 <label

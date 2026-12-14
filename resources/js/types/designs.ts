@@ -21,6 +21,8 @@ export type DesignVersionView = {
     status: 'draft' | 'in_review' | 'superseded' | 'approved';
     statusLabel: string;
     changeNote: string | null;
+    /** *Putaran revisi*, *Putaran tambahan* or *Perbaikan dari studio*. */
+    roundLabel: string | null;
     authorName: string;
     publishedAt: string | null;
     createdAt: string;
@@ -88,4 +90,12 @@ export type PinItem = {
     messages: PinMessageItem[];
     /** Tracker only: the client placed this pin themselves. */
     isOwn?: boolean;
+};
+
+export type RevisionRounds = {
+    allowance: number;
+    used: number;
+    left: number;
+    additional: number;
+    label: string;
 };

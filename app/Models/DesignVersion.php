@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\DesignVersionKind;
 use App\Enums\DesignVersionStatus;
+use App\Enums\RoundType;
 use App\Support\PrivateFiles;
 use Database\Factories\DesignVersionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -29,6 +30,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $poster_path
  * @property array<int, array{name: string, orbit: string, target: string, fov: string}>|null $saved_views
  * @property bool $counts_as_round
+ * @property RoundType|null $round_type
  * @property int|null $user_id
  * @property string $author_name
  * @property Carbon|null $published_at
@@ -37,7 +39,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'stage_id', 'number', 'kind', 'status', 'change_note', 'model_path', 'model_size',
-    'poster_path', 'saved_views', 'counts_as_round', 'user_id', 'author_name', 'published_at',
+    'poster_path', 'saved_views', 'counts_as_round', 'round_type', 'user_id', 'author_name', 'published_at',
 ])]
 class DesignVersion extends Model
 {
@@ -69,6 +71,7 @@ class DesignVersion extends Model
             'status' => $this->status->value,
             'statusLabel' => $this->status->label(),
             'changeNote' => $this->change_note,
+            'roundLabel' => $this->round_type?->label(),
             'authorName' => $this->author_name,
             'publishedAt' => $this->published_at?->toIso8601String(),
             'createdAt' => $this->created_at->toIso8601String(),
@@ -125,6 +128,7 @@ class DesignVersion extends Model
             'status' => DesignVersionStatus::class,
             'saved_views' => 'array',
             'counts_as_round' => 'boolean',
+            'round_type' => RoundType::class,
             'published_at' => 'datetime',
         ];
     }

@@ -38,6 +38,7 @@ class StorePinRequest extends FormRequest
             'camera.x' => ['required_if:camera.type,image', 'numeric', 'between:-150,150'],
             'camera.y' => ['required_if:camera.type,image', 'numeric', 'between:-150,150'],
             'photo' => ['nullable', ...PrivateFiles::imageRules()],
+            'confirm_additional' => ['boolean'],
         ];
     }
 
@@ -53,7 +54,7 @@ class StorePinRequest extends FormRequest
     }
 
     /**
-     * @return array{note: string, point: array<string, mixed>|null, camera: array<string, mixed>|null, photo: UploadedFile|null}
+     * @return array{note: string, point: array<string, mixed>|null, camera: array<string, mixed>|null, photo: UploadedFile|null, confirm_additional: bool}
      */
     public function pin(): array
     {
@@ -67,6 +68,7 @@ class StorePinRequest extends FormRequest
             'point' => $point,
             'camera' => $camera,
             'photo' => $this->file('photo'),
+            'confirm_additional' => $this->boolean('confirm_additional'),
         ];
     }
 }
