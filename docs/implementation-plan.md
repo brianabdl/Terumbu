@@ -54,8 +54,8 @@ Status values: `Todo` → `In progress` → `Done`, or `Blocked`.
 | S07 | Clients and projects | M1 | S05, S06 | Done | 2026-12-13 | 2026-12-13 | Claude | 135f179 |
 | S08 | Project stages, gating and approvals | M1 | S07 | Done | 2026-12-14 | 2026-12-14 | Claude | da731ad; AC-F03-03 moved to S10 |
 | S09 | Tracker access and client sessions | M2 | S08 | Done | 2026-12-14 | 2026-12-14 | Claude | 23043ea |
-| S10 | Tracker home and client approvals | M2 | S09 | In progress | 2026-12-14 | | Claude | |
-| S11 | WhatsApp sharing | M2 | S10 | Todo | | | | |
+| S10 | Tracker home and client approvals | M2 | S09 | Done | 2026-12-14 | 2026-12-14 | Claude | 032f8a2; AC-F09-05 test in S16 |
+| S11 | WhatsApp sharing | M2 | S10 | In progress | 2026-12-14 | | Claude | |
 | S12 | Design versions | M3 | S08, S02 | Todo | | | | |
 | S13 | Model and image viewer | M3 | S12 | Todo | | | | |
 | S14 | Revision pins and discussions | M3 | S13, S10 | Todo | | | | |
@@ -548,7 +548,8 @@ STG-009, D-004.
 - [ ] Cancel an unpaid instalment with a reason; rebalance prompt after a
       value change.
 - [ ] Share button `payment_due` on due instalments.
-- [ ] Tests: AC-F06-01, AC-F06-02, AC-F03-05, AC-F03-02 instalment part.
+- [ ] Tests: AC-F06-01, AC-F06-02, AC-F03-05, AC-F03-02 instalment part,
+      AC-F09-05 (moved from S10).
 
 **Done when:** approving a linked stage makes its instalment due with the
 right due date.
