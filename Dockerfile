@@ -34,7 +34,6 @@ FROM dunglas/frankenphp:1-php8.5-bookworm AS runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
-    sqlite3 \
     supervisor \
     && install-php-extensions \
         bcmath \
@@ -43,7 +42,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         pcntl \
         pdo_mysql \
         pdo_pgsql \
-        pdo_sqlite \
         zip \
     && rm -rf /var/lib/apt/lists/*
 

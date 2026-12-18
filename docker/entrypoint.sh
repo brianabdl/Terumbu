@@ -10,19 +10,7 @@ mkdir -p \
     storage/framework/sessions \
     storage/framework/views \
     storage/logs \
-    bootstrap/cache \
-    database/sqlite
-
-if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
-    DB_PATH="${DB_DATABASE:-/var/www/html/database/sqlite/database.sqlite}"
-    mkdir -p "$(dirname "$DB_PATH")"
-    if [ ! -f "$DB_PATH" ]; then
-        touch "$DB_PATH"
-    fi
-    sqlite3 "$DB_PATH" "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;" >/dev/null
-    chown www-data:www-data "$DB_PATH"
-    chown -R www-data:www-data "$(dirname "$DB_PATH")"
-fi
+    bootstrap/cache
 
 chown -R www-data:www-data storage bootstrap/cache
 

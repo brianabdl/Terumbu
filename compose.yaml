@@ -1,10 +1,45 @@
 services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - effective_cache_size=128MB
+      - -c
+      - max_connections=50
+    environment:
+      POSTGRES_DB: "${DB_DATABASE:-terumbu}"
+      POSTGRES_USER: "${DB_USERNAME:-terumbu}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env or environment}"
+    volumes:
+      - terumbu_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-terumbu} -d ${DB_DATABASE:-terumbu}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   app:
     build:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
     stop_grace_period: 35s
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "${APP_PORT:-8000}:80"
     environment:
@@ -18,8 +53,12 @@ services:
       APP_FAKER_LOCALE: "${APP_FAKER_LOCALE:-id_ID}"
       LOG_CHANNEL: "stderr"
       LOG_LEVEL: "${PROD_LOG_LEVEL:-warning}"
-      DB_CONNECTION: "${DB_CONNECTION:-sqlite}"
-      DB_DATABASE: "/var/www/html/database/sqlite/database.sqlite"
+      DB_CONNECTION: "pgsql"
+      DB_HOST: "db"
+      DB_PORT: "5432"
+      DB_DATABASE: "${DB_DATABASE:-terumbu}"
+      DB_USERNAME: "${DB_USERNAME:-terumbu}"
+      DB_PASSWORD: "${DB_PASSWORD:?Set DB_PASSWORD in .env or environment}"
       SESSION_DRIVER: "${SESSION_DRIVER:-database}"
       SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-true}"
       QUEUE_CONNECTION: "${QUEUE_CONNECTION:-database}"
@@ -31,7 +70,6 @@ services:
       GOGC: "50"
     volumes:
       - terumbu_storage:/var/www/html/storage/app
-      - terumbu_db:/var/www/html/database/sqlite
     logging:
       driver: json-file
       options:
@@ -39,5 +77,5 @@ services:
         max-file: "3"
 
 volumes:
+  terumbu_pgdata:
   terumbu_storage:
-  terumbu_db:
