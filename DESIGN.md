@@ -78,7 +78,7 @@ not from a second display face.
 
 | Style | Token | Size / line height / tracking | Weight | Use |
 | --- | --- | --- | --- | --- |
-| Display | `text-display` | 56 / 1.04 / -0.02em (36 on phones) | 800 | Landing hero only |
+| Display | `text-display` | 56 / 1.04 / -0.02em (36 on phones) | 800 | Landing hero and the 56,5% claim figure on the problem deck |
 | Title | `text-title` | 36 / 1.12 / -0.015em | 700 | Page and section titles |
 | Heading | `text-heading` | 24 / 1.25 / -0.01em | 700 | Card titles, step names |
 | Subheading | `text-subheading` | 18 / 1.4 | 600 | Lead paragraphs, FAQ questions |
@@ -109,6 +109,10 @@ characters.
 
 - Flat. Separation comes from 1px `line` borders and `paper` bands.
 - No drop shadows, except a modal over `ink` at 40%.
+- Key sheets may look raised by placing a second border-only sheet 8 to 10px
+  behind them, offset down and right. The problem deck shows its three cards as
+  slightly narrower sheets peeking 12 and 24px below the front, using only
+  offset, scale and border. Both read as stacked drawing paper, never as blur.
 - Dark bands (`ink`) may carry the faint drafting grid (`bg-drafting-grid`).
 
 ### Spacing
@@ -273,19 +277,27 @@ Built with Motion (`motion/react`, formerly Framer Motion), loaded through
 - **Scroll-linked (tied to scroll position, in
   `resources/js/components/landing/scroll-effects.tsx`):** the hero content
   sinks and fades while the band's bottom corners round off, so the page
-  slides over it; the tracker card rises faster than the copy. Problem rows
-  slide in from the left. One rule is drawn through the three Cara kerja
-  steps as the visitor scrolls, lighting each step as it arrives. The demo
-  workspace and the studio profile lean back and lay flat like a drawing set
-  on a desk. Feature columns move at slightly different speeds. The closing
-  band's drafting grid slides while its content settles to full size.
+  slides over it; the tracker card rises faster than the copy. One rule is
+  drawn through the three Cara kerja steps as the visitor scrolls, lighting
+  each step as it arrives. The demo workspace and studio profile lean back and
+  lay flat like a drawing set on a desk. Feature tiles stay on the grid and
+  arrive in sequence without drifting. The closing band's drafting grid slides
+  while its content settles to full size.
+- **Problem card deck:** clicking the front card or using the arrow buttons
+  cycles 01 → 02 → 03 → 01, with no auto-advance. The next card rises from
+  12px behind while the card that leaves settles 24px behind it (500ms). The
+  deck keeps the height of its tallest card so the controls never jump. Only
+  the front card is a control; cards behind are hidden from assistive tech.
+  Arrow keys move between cards and a polite live region announces each
+  change.
 - **Responses:** FAQ answers slide open and closed; the plus turns into a
-  cross.
-- Nothing loops except the seasonal snowfall in the hero (December to
-  6 January). No hover lift on cards.
+  cross. Buttons, links and form fields transition on hover and focus.
+- Nothing else loops, and there is no seasonal overlay on any section. No
+  hover lift on cards.
 - `prefers-reduced-motion`: `MotionConfig reducedMotion="user"` drops
-  movement, scroll-linked values stay at rest, figures show their final
-  value, the reef meter fills without growing, and there is no snowfall.
+  movement, the hero starts open and fully lit, scroll-linked values stay at
+  rest, figures show their final value, the reef meter fills without growing,
+  and deck cards swap in place without sliding.
 
 ## 10. Writing
 
@@ -311,6 +323,9 @@ Built with Motion (`motion/react`, formerly Framer Motion), loaded through
 - Tracker body text at least 16px; works at 200% zoom without horizontal scroll.
 - Photos have alt text from the step note; decorative illustrations use `alt=""`.
 - Reef progress has a text equivalent (`aria-label="4 dari 7 tahap selesai"`).
+- The problem card deck keeps one focusable front card; cards behind are
+  inert and hidden. Arrow keys and visible 44px previous/next buttons move
+  between cards, and a polite live region announces the new card.
 
 ## 12. Assets
 

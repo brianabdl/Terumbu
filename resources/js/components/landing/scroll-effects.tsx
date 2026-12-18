@@ -30,6 +30,7 @@ function useScrollValue<T extends number | string>(
  */
 export function HeroBand({ children }: { children: ReactNode }) {
     const ref = useRef<HTMLDivElement>(null);
+    const prefersReducedMotion = useReducedMotion();
     const { scrollYProgress } = useScroll({
         target: ref,
         offset: ['start start', 'end start'],
@@ -39,44 +40,28 @@ export function HeroBand({ children }: { children: ReactNode }) {
     const fade = useScrollValue(scrollYProgress, [0, 0.8], [1, 0.25]);
     const shrink = useScrollValue(scrollYProgress, [0, 1], [1, 0.95]);
 
+    // At rest the hero is fully open: square band bottom, no sink, no fade.
+    // useScrollValue pins values to the end of the scroll range for reduced
+    // motion, so the hero overrides them with its own resting state.
     return (
         <m.div
             ref={ref}
             style={{
-                borderBottomLeftRadius: corner,
-                borderBottomRightRadius: corner,
+                borderBottomLeftRadius: prefersReducedMotion ? 0 : corner,
+                borderBottomRightRadius: prefersReducedMotion ? 0 : corner,
             }}
             className="relative overflow-hidden bg-ink bg-drafting-grid text-white"
         >
             <m.div
-                style={{ y: sink, opacity: fade, scale: shrink }}
-                className="origin-top"
+                style={{
+                    y: prefersReducedMotion ? 0 : sink,
+                    opacity: prefersReducedMotion ? 1 : fade,
+                    scale: prefersReducedMotion ? 1 : shrink,
+                }}
+                className="relative origin-top"
             >
                 {children}
             </m.div>
-        </m.div>
-    );
-}
-
-/** Slides content in from the left as it scrolls up into view. */
-export function ScrollSlide({
-    children,
-    className,
-}: {
-    children: ReactNode;
-    className?: string;
-}) {
-    const ref = useRef<HTMLDivElement>(null);
-    const { scrollYProgress } = useScroll({
-        target: ref,
-        offset: ['start end', 'center 0.65'],
-    });
-    const x = useScrollValue(scrollYProgress, [0, 1], [-56, 0]);
-    const opacity = useScrollValue(scrollYProgress, [0, 1], [0.15, 1]);
-
-    return (
-        <m.div ref={ref} style={{ x, opacity }} className={className}>
-            {children}
         </m.div>
     );
 }
@@ -185,35 +170,6 @@ export function ScrollLayFlat({
                 {children}
             </m.div>
         </div>
-    );
-}
-
-/** Moves content vertically at a different speed from the page. */
-export function ScrollParallax({
-    children,
-    distance,
-    className,
-}: {
-    children: ReactNode;
-    /** Pixels travelled across the whole pass; positive starts lower. */
-    distance: number;
-    className?: string;
-}) {
-    const ref = useRef<HTMLDivElement>(null);
-    const { scrollYProgress } = useScroll({
-        target: ref,
-        offset: ['start end', 'end start'],
-    });
-    const y = useScrollValue(
-        scrollYProgress,
-        [0, 1],
-        [distance / 2, -distance / 2],
-    );
-
-    return (
-        <m.div ref={ref} style={{ y }} className={className}>
-            {children}
-        </m.div>
     );
 }
 

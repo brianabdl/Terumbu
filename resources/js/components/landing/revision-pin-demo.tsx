@@ -488,6 +488,15 @@ export default function RevisionPinDemo() {
 
                 {pins.length === 0 ? (
                     <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+                        <span
+                            aria-hidden="true"
+                            className="relative mb-5 flex size-16 items-center justify-center"
+                        >
+                            <span className="absolute inset-0 rounded-full border border-dashed border-line-strong" />
+                            <span className="flex size-9 items-center justify-center rounded-full bg-coral text-body font-bold text-ink ring-2 ring-white">
+                                1
+                            </span>
+                        </span>
                         <p className="font-semibold">Belum ada pin</p>
                         <p className="mt-1 max-w-[32ch] text-small text-ink-muted">
                             Putar modelnya, lalu klik atap, jendela, atau pintu

@@ -31,43 +31,19 @@ import {
     WordReveal,
     reefEase,
 } from '@/components/landing/motion';
+import ProblemCardDeck from '@/components/landing/problem-card-deck';
 import RevisionPinDemo from '@/components/landing/revision-pin-demo';
 import {
     HeroBand,
     ScrollGridBand,
     ScrollLayFlat,
-    ScrollParallax,
-    ScrollSlide,
     ScrollSteps,
 } from '@/components/landing/scroll-effects';
-import SeasonalSnowfall from '@/components/landing/seasonal-snowfall';
 import ReefMeter from '@/components/reef-meter';
 import StatusBadge from '@/components/status-badge';
 import { reefButton } from '@/lib/reef-button';
 import { cn } from '@/lib/utils';
 import { dashboard, login, privacy, register } from '@/routes';
-import { entry as trackerEntry } from '@/routes/tracker';
-
-const evidence = [
-    {
-        figure: '56,5%',
-        text: 'pembengkakan biaya di sebuah kontraktor besar Indonesia disebabkan oleh perubahan desain.',
-        source: 'Ramadhan dkk., 2025',
-        href: 'https://consensus.app/papers/details/w:7c46dcb9-41f3-4547-aa5d-83471c116039/',
-    },
-    {
-        figure: '35,2%',
-        text: 'kontrak konstruksi milik satu pemilik proyek di Indonesia berakhir sengketa, rata-rata 16 bulan sampai selesai.',
-        source: 'Barnado dkk., 2024',
-        href: 'https://consensus.app/papers/details/w:68c627d0-86c2-4b05-9b6a-fe2f64e432a0/',
-    },
-    {
-        figure: '77%',
-        text: 'proyek dalam satu studi kasus subkontraktor di Inggris mengalami pembayaran terlambat. Kontraktor kecil paling rentan.',
-        source: 'Bolton dkk., 2022',
-        href: 'https://consensus.app/papers/details/w:a5c7fcfe-8873-4b80-a3e4-fe423a57851c/',
-    },
-];
 
 const steps = [
     {
@@ -150,7 +126,6 @@ export default function Welcome() {
 
             <LandingMotion>
                 <div className="min-h-screen bg-white font-sans text-body text-ink antialiased">
-                    <SeasonalSnowfall />
                     <a
                         href="#konten"
                         className={cn(
@@ -166,11 +141,11 @@ export default function Welcome() {
                             initial={{ opacity: 0, y: -12 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.6 }}
-                            className="relative mx-auto flex max-w-landing items-center justify-between gap-4 px-5 py-5 sm:px-8"
+                            className="relative z-10 mx-auto flex max-w-landing items-center justify-between gap-2 px-4 py-4 sm:gap-4 sm:px-8 sm:py-5"
                         >
                             <Link
                                 href="/"
-                                className="flex items-center gap-2.5 rounded-control focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus"
+                                className="flex shrink-0 items-center gap-2 rounded-control focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-focus sm:gap-2.5"
                             >
                                 <img
                                     src="/brand/terumbu-icon-inverse.svg"
@@ -184,9 +159,9 @@ export default function Welcome() {
 
                             <nav
                                 aria-label="Utama"
-                                className="flex items-center gap-1 sm:gap-2"
+                                className="flex items-center gap-0.5 sm:gap-1"
                             >
-                                <div className="hidden items-center gap-1 md:flex">
+                                <div className="hidden items-center gap-1 lg:flex">
                                     <NavAnchor href="#cara-kerja">
                                         Cara kerja
                                     </NavAnchor>
@@ -208,12 +183,6 @@ export default function Welcome() {
                                     </Link>
                                 ) : (
                                     <>
-                                        <NavAnchor
-                                            href={trackerEntry().url}
-                                            asLink
-                                        >
-                                            Lacak proyek
-                                        </NavAnchor>
                                         <NavAnchor href={login().url} asLink>
                                             Masuk
                                         </NavAnchor>
@@ -300,64 +269,50 @@ export default function Welcome() {
                     <main>
                         <section
                             aria-labelledby="problem-title"
-                            className="mx-auto grid max-w-landing gap-12 px-5 py-20 sm:px-8 md:py-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20"
+                            className="mx-auto max-w-landing px-5 py-20 sm:px-8 md:py-28"
                         >
-                            <div>
-                                <h2
-                                    id="problem-title"
-                                    className="text-title font-bold"
-                                >
-                                    <WordReveal text="Proyek jarang bermasalah karena gambarnya. Biasanya karena catatannya." />
-                                </h2>
-                                <Reveal delay={0.3}>
-                                    <p className="mt-5 max-w-prose text-ink-muted">
-                                        Revisi diminta lewat chat, persetujuan
-                                        lewat telepon, pembayaran lewat
-                                        transfer. Saat ada selisih, tidak ada
-                                        yang bisa menunjukkan apa yang sudah
-                                        disepakati.
-                                    </p>
-                                    <p className="mt-4 max-w-prose text-ink-muted">
-                                        Arsitektur termasuk 17 subsektor ekonomi
-                                        kreatif Indonesia, dan sebagian besar
-                                        studio serta kontraktornya berskala
-                                        UMKM. Merekalah yang paling merasakan
-                                        akibatnya.
-                                    </p>
+                            <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-20">
+                                <div>
+                                    <h2
+                                        id="problem-title"
+                                        className="text-title font-bold"
+                                    >
+                                        <WordReveal text="Revisi di chat. Persetujuan lewat telepon. Buktinya mana?" />
+                                    </h2>
+                                    <Reveal delay={0.3}>
+                                        <p className="mt-5 max-w-prose text-ink-muted">
+                                            Klien minta perubahan lewat chat,
+                                            persetujuan lewat telepon,
+                                            pembayaran lewat transfer. Begitu
+                                            ada selisih, masing-masing mengingat
+                                            versi yang berbeda.
+                                        </p>
+                                        <p className="mt-4 max-w-prose text-ink-muted">
+                                            Studio mengulang pekerjaan yang
+                                            sudah dikira beres, margin menipis,
+                                            dan hubungan dengan klien ikut
+                                            panas. Padahal masalahnya belum
+                                            tentu desainnya.
+                                        </p>
+                                        <p className="mt-8 max-w-prose border-t border-line pt-5">
+                                            Terumbu menyimpan setiap keputusan
+                                            di satu ruang kerja, jadi tidak ada
+                                            lagi yang mengandalkan ingatan siapa
+                                            pun.
+                                        </p>
+                                    </Reveal>
+                                </div>
+
+                                <Reveal delay={0.1}>
+                                    <ProblemCardDeck />
                                 </Reveal>
                             </div>
-
-                            <StaggerList
-                                gap={0.18}
-                                className="divide-y divide-line border-y border-line"
-                            >
-                                {evidence.map((item) => (
-                                    <StaggerItem key={item.figure}>
-                                        <ScrollSlide className="grid gap-x-8 gap-y-2 py-7 sm:grid-cols-[9rem_minmax(0,1fr)]">
-                                            <p className="text-title font-extrabold tabular-nums">
-                                                <CountUp value={item.figure} />
-                                            </p>
-                                            <div>
-                                                <p>{item.text}</p>
-                                                <a
-                                                    href={item.href}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="mt-2 inline-block rounded-control text-small text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                                                >
-                                                    {item.source}
-                                                </a>
-                                            </div>
-                                        </ScrollSlide>
-                                    </StaggerItem>
-                                ))}
-                            </StaggerList>
                         </section>
 
                         <section
                             id="cara-kerja"
                             aria-labelledby="steps-title"
-                            className="bg-paper"
+                            className="border-y border-line bg-paper"
                         >
                             <div className="mx-auto max-w-landing px-5 py-20 sm:px-8 md:py-28">
                                 <SectionIntro
@@ -397,7 +352,7 @@ export default function Welcome() {
                         <section
                             id="fitur"
                             aria-labelledby="features-title"
-                            className="bg-paper"
+                            className="border-y border-line bg-paper"
                         >
                             <div className="mx-auto max-w-landing px-5 py-20 sm:px-8 md:py-28">
                                 <SectionIntro
@@ -409,29 +364,34 @@ export default function Welcome() {
                                 </SectionIntro>
 
                                 <StaggerList
-                                    gap={0.08}
-                                    className="mt-14 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3"
+                                    gap={0.1}
+                                    className="mt-14 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3"
                                 >
-                                    {features.map((feature, index) => (
-                                        <StaggerItem key={feature.title}>
-                                            <ScrollParallax
-                                                distance={
-                                                    [0, 64, 32][index % 3]
-                                                }
-                                            >
+                                    {features.map((feature) => (
+                                        <StaggerItem
+                                            key={feature.title}
+                                            className="h-full"
+                                        >
+                                            <div className="flex h-full flex-col">
                                                 <DrawnRule className="h-px bg-line-strong" />
-                                                <feature.icon
-                                                    aria-hidden="true"
-                                                    className="mt-6 size-6"
-                                                    strokeWidth={1.75}
-                                                />
-                                                <h3 className="mt-4 text-subheading font-bold">
-                                                    {feature.title}
-                                                </h3>
-                                                <p className="mt-2 text-ink-muted">
+                                                <div className="mt-6 flex items-center gap-4">
+                                                    <span
+                                                        aria-hidden="true"
+                                                        className="flex size-11 shrink-0 items-center justify-center rounded-control border border-line bg-white"
+                                                    >
+                                                        <feature.icon
+                                                            className="size-5"
+                                                            strokeWidth={1.75}
+                                                        />
+                                                    </span>
+                                                    <h3 className="text-subheading font-bold">
+                                                        {feature.title}
+                                                    </h3>
+                                                </div>
+                                                <p className="mt-4 max-w-[38ch] text-ink-muted">
                                                     {feature.text}
                                                 </p>
-                                            </ScrollParallax>
+                                            </div>
                                         </StaggerItem>
                                     ))}
                                 </StaggerList>
@@ -476,7 +436,7 @@ export default function Welcome() {
                         <section
                             id="tanya-jawab"
                             aria-labelledby="faq-title"
-                            className="bg-paper"
+                            className="border-y border-line bg-paper"
                         >
                             <div className="mx-auto grid max-w-landing gap-10 px-5 py-20 sm:px-8 md:py-28 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
                                 <h2
@@ -490,7 +450,7 @@ export default function Welcome() {
                                     gap={0.08}
                                     className="divide-y divide-line-strong border-y border-line-strong"
                                 >
-                                    {questions.map((item) => (
+                                    {questions.map((item, index) => (
                                         <StaggerItem
                                             as="div"
                                             key={item.question}
@@ -498,6 +458,7 @@ export default function Welcome() {
                                             <FaqItem
                                                 question={item.question}
                                                 answer={item.answer}
+                                                defaultOpen={index === 0}
                                             />
                                         </StaggerItem>
                                     ))}
@@ -552,37 +513,39 @@ export default function Welcome() {
 
                     <DemoPanel className="mx-5 mb-10 max-w-landing sm:mx-8 xl:mx-auto" />
 
-                    <footer className="mx-auto flex max-w-landing flex-col gap-4 px-5 py-10 text-small sm:flex-row sm:items-center sm:justify-between sm:px-8">
-                        <div className="flex items-center gap-2">
-                            <img
-                                src="/brand/terumbu-icon.svg"
-                                alt=""
-                                className="size-6"
-                            />
-                            <span className="font-bold tracking-tight">
-                                terumbu
-                            </span>
-                        </div>
-                        <div className="grid gap-2 text-ink-muted sm:justify-items-end sm:text-right">
-                            <p>
-                                Karya peserta Techcomfest 2027 kategori Web
-                                Application. Semua studio, klien, dan proyek di
-                                halaman ini dan di demo fiktif.
-                            </p>
-                            <p className="flex flex-wrap gap-x-4 gap-y-1 sm:justify-end">
-                                <Link
-                                    href={trackerEntry()}
-                                    className="font-semibold text-ink underline decoration-line-strong underline-offset-4"
-                                >
-                                    Lacak proyek
-                                </Link>
-                                <Link
-                                    href={privacy()}
-                                    className="font-semibold text-ink underline decoration-line-strong underline-offset-4"
-                                >
-                                    Kebijakan privasi
-                                </Link>
-                            </p>
+                    <footer className="mx-auto max-w-landing px-5 pb-8 sm:px-8">
+                        <div className="flex flex-col gap-6 border-t border-line pt-8 text-small sm:flex-row sm:items-start sm:justify-between sm:gap-10">
+                            <div>
+                                <div className="flex items-center gap-2">
+                                    <img
+                                        src="/brand/terumbu-icon.svg"
+                                        alt=""
+                                        className="size-6"
+                                    />
+                                    <span className="font-bold tracking-tight">
+                                        terumbu
+                                    </span>
+                                </div>
+                                <p className="mt-2 max-w-[30ch] text-ink-muted">
+                                    Ruang kerja proyek yang transparan untuk
+                                    studio dan klien.
+                                </p>
+                            </div>
+                            <div className="grid gap-2 text-ink-muted sm:max-w-xl sm:justify-items-end sm:text-right">
+                                <p>
+                                    Karya peserta Techcomfest 2027 kategori Web
+                                    Application. Semua studio, klien, dan proyek
+                                    di halaman ini dan di demo fiktif.
+                                </p>
+                                <p className="flex flex-wrap gap-x-5 sm:justify-end">
+                                    <Link
+                                        href={privacy()}
+                                        className="inline-flex min-h-11 items-center rounded-control font-semibold text-ink underline decoration-line-strong underline-offset-4 transition-colors duration-150 ease-reef hover:decoration-ink"
+                                    >
+                                        Kebijakan privasi
+                                    </Link>
+                                </p>
+                            </div>
                         </div>
                     </footer>
                 </div>
@@ -615,25 +578,29 @@ function SectionIntro({
 function NavAnchor({
     href,
     asLink = false,
+    className,
     children,
 }: {
     href: string;
     asLink?: boolean;
+    className?: string;
     children: ReactNode;
 }) {
-    const className =
-        'flex min-h-11 items-center rounded-control px-3 text-small font-semibold text-white/80 transition-colors duration-150 ease-reef hover:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus';
+    const classes = cn(
+        'flex min-h-11 items-center rounded-control px-3 text-small font-semibold text-white/80 transition-colors duration-150 ease-reef hover:text-white focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus',
+        className,
+    );
 
     if (asLink) {
         return (
-            <Link href={href} className={className}>
+            <Link href={href} className={classes}>
                 {children}
             </Link>
         );
     }
 
     return (
-        <a href={href} onClick={scrollToSection} className={className}>
+        <a href={href} onClick={scrollToSection} className={classes}>
             {children}
         </a>
     );
@@ -673,62 +640,68 @@ function TrackRecordCard() {
     ];
 
     return (
-        <div className="overflow-hidden rounded-sheet border border-line">
-            <div className="flex flex-wrap items-center justify-between gap-3 p-6">
-                <div className="flex items-center gap-3">
-                    <span className="flex size-11 items-center justify-center rounded-full bg-ink font-bold text-white">
-                        RL
-                    </span>
-                    <div>
-                        <p className="font-bold">Studio Ruang Lapang</p>
-                        <p className="text-small text-ink-muted">
-                            Arsitektur dan interior, Malang
-                        </p>
+        <div className="relative">
+            <div
+                aria-hidden="true"
+                className="absolute inset-0 translate-x-2.5 translate-y-2.5 rounded-sheet border border-line bg-paper"
+            />
+            <div className="relative overflow-hidden rounded-sheet border border-line bg-white">
+                <div className="flex flex-wrap items-center justify-between gap-3 p-6">
+                    <div className="flex items-center gap-3">
+                        <span className="flex size-11 items-center justify-center rounded-full bg-ink font-bold text-white">
+                            RL
+                        </span>
+                        <div>
+                            <p className="font-bold">Studio Ruang Lapang</p>
+                            <p className="text-small text-ink-muted">
+                                Arsitektur dan interior, Malang
+                            </p>
+                        </div>
                     </div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-small font-semibold text-success">
+                        <ShieldCheck aria-hidden="true" className="size-4" />
+                        Terverifikasi
+                    </span>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-small font-semibold text-success">
-                    <ShieldCheck aria-hidden="true" className="size-4" />
-                    Terverifikasi
-                </span>
-            </div>
 
-            <StaggerList
-                as="dl"
-                gap={0.1}
-                className="grid grid-cols-2 border-y border-line"
-            >
-                {stats.map((stat, index) => (
-                    <StaggerItem
-                        as="div"
-                        key={stat.label}
-                        className={cn(
-                            'px-6 py-5',
-                            index % 2 === 1 && 'border-l border-line',
-                            index > 1 && 'border-t border-line',
-                        )}
-                    >
-                        <dt className="text-small text-ink-muted">
-                            {stat.label}
-                        </dt>
-                        <dd className="mt-1 text-heading font-bold tabular-nums">
-                            <CountUp value={stat.value} />
-                        </dd>
-                    </StaggerItem>
-                ))}
-            </StaggerList>
+                <StaggerList
+                    as="dl"
+                    gap={0.1}
+                    className="grid grid-cols-2 border-y border-line"
+                >
+                    {stats.map((stat, index) => (
+                        <StaggerItem
+                            as="div"
+                            key={stat.label}
+                            className={cn(
+                                'px-6 py-5',
+                                index % 2 === 1 && 'border-l border-line',
+                                index > 1 && 'border-t border-line',
+                            )}
+                        >
+                            <dt className="text-small text-ink-muted">
+                                {stat.label}
+                            </dt>
+                            <dd className="mt-1 text-heading font-bold tabular-nums">
+                                <CountUp value={stat.value} />
+                            </dd>
+                        </StaggerItem>
+                    ))}
+                </StaggerList>
 
-            <div className="grid gap-3 p-6">
-                <div className="flex items-center justify-between gap-3">
-                    <p className="text-small font-semibold">
-                        Renovasi dapur Sawojajar
+                <div className="grid gap-3 p-6">
+                    <div className="flex items-center justify-between gap-3">
+                        <p className="text-small font-semibold">
+                            Renovasi dapur Sawojajar
+                        </p>
+                        <StatusBadge status="done" />
+                    </div>
+                    <ReefMeterOnView total={5} />
+                    <p className="mt-2 text-small text-ink-muted">
+                        Contoh profil fiktif. Angka dihitung dari data proyek,
+                        bukan diisi sendiri oleh studio.
                     </p>
-                    <StatusBadge status="done" />
                 </div>
-                <ReefMeterOnView total={5} />
-                <p className="mt-2 text-small text-ink-muted">
-                    Contoh profil fiktif. Angka dihitung dari data proyek, bukan
-                    diisi sendiri oleh studio.
-                </p>
             </div>
         </div>
     );
@@ -797,9 +770,17 @@ function ReefMeterOnView({ total }: { total: number }) {
     );
 }
 
-/** A question whose answer slides open and closed. */
-function FaqItem({ question, answer }: { question: string; answer: string }) {
-    const [isOpen, setIsOpen] = useState(false);
+/** A question whose answer slides open and closed. The first one opens on arrival. */
+function FaqItem({
+    question,
+    answer,
+    defaultOpen = false,
+}: {
+    question: string;
+    answer: string;
+    defaultOpen?: boolean;
+}) {
+    const [isOpen, setIsOpen] = useState(defaultOpen);
     const answerId = useId();
 
     return (
@@ -810,7 +791,7 @@ function FaqItem({ question, answer }: { question: string; answer: string }) {
                     aria-expanded={isOpen}
                     aria-controls={answerId}
                     onClick={() => setIsOpen(!isOpen)}
-                    className="flex min-h-16 w-full items-center justify-between gap-4 rounded-control py-4 text-left text-subheading font-semibold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                    className="group flex min-h-16 w-full items-center justify-between gap-4 rounded-control py-4 text-left text-subheading font-semibold transition-colors duration-150 ease-reef hover:text-ink-hover focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                     {question}
                     <m.span
