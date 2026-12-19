@@ -45,7 +45,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         zip \
     && rm -rf /var/lib/apt/lists/*
 
-COPY docker/frankenphp/Caddyfile /etc/frankenphp/Caddyfile
 COPY docker/php/app.ini /usr/local/etc/php/conf.d/app.ini
 COPY docker/supervisor/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
